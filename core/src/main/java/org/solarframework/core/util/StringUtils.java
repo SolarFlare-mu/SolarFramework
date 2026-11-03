@@ -169,6 +169,10 @@ public class StringUtils {
     public static String trimLower(String str) {
         return trimOrEmpty(str).toLowerCase();
     }
+    /** Lower-case for a name set inside a sentence, keeping an abbreviation: "CSG receipts" stays, "Medical report" -> "medical report". */
+    public static String lowerKeepingAcronyms(String str) {
+        return str == null ? null : java.util.regex.Pattern.compile("\\p{L}+").matcher(str).replaceAll(m -> m.group().length() > 1 && m.group().equals(m.group().toUpperCase()) ? m.group() : m.group().toLowerCase());
+    }
     /** Trim for a column that means "not given" by holding null: an empty box on a form must not be stored as an empty string, or every reader has to test for both. */
     public static String trimToNull(String str) {
         return isBlank(str) ? null : str.trim();

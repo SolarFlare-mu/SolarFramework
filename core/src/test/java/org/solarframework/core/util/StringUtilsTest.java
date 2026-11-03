@@ -237,6 +237,13 @@ class StringUtilsTest {
         assertEquals("staff-account", StringUtils.slug("Staff_Account"));
     }
     @Test
+    void lowerKeepingAcronymsLeavesAnAllCapitalWordAsItIs() {
+        assertEquals("CSG receipts", StringUtils.lowerKeepingAcronyms("CSG receipts"));
+        assertEquals("medical report from the NHS", StringUtils.lowerKeepingAcronyms("Medical Report from the NHS"));
+        assertEquals("a", StringUtils.lowerKeepingAcronyms("A"));
+        assertNull(StringUtils.lowerKeepingAcronyms(null));
+    }
+    @Test
     void slugIsEmptyForNothingUsable() {
         assertEquals("", StringUtils.slug(null));
         assertEquals("", StringUtils.slug("---"));
