@@ -29,4 +29,9 @@ public interface IMailManager {
     /** The file becomes the whole truth: a mailbox it does not name stops existing. */
     void LoadFromFile();
     void SaveAsFile();
+    /** Keeps the letter until the mailbox's server takes it, even before any mailbox exists. A null mailbox means the default; a removed one falls back to it, as {@link #getService} does. */
+    void queue(String mailbox, String to, String subject, String body);
+    /** Tries every waiting letter now, and gives every refused one another chance. */
+    void resume();
+    IMailOutbox getOutbox();
 }

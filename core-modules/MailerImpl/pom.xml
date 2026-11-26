@@ -35,6 +35,14 @@
             <artifactId>jakarta.mail</artifactId>
         </dependency>
 
+        <!-- Interfaces only, no Kafka library: queued mail goes through SolarKafka when outbox.json names the kafka store.
+             Optional, so a host that sends mail without Kafka never gets it; one that wants it adds kafka-impl. -->
+        <dependency>
+            <groupId>org.solarframework.mu</groupId>
+            <artifactId>kafka-api</artifactId>
+            <optional>true</optional>
+        </dependency>
+
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

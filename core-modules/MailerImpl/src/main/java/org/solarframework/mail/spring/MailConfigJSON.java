@@ -8,10 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Mailboxes as stored in `config/mail/mailboxes.json`. */
-class MailConfigFile extends JSONItem<MailConfigFile> {
+class MailConfigJSON implements JSONItem<MailConfigJSON> {
     private final List<MailboxDefinition> mailboxes = new ArrayList<>();
 
-    public MailConfigFile(IMailManager manager) {
+    public MailConfigJSON(IMailManager manager) {
         mailboxes.addAll(manager.getMailboxDefinitions());
     }
 

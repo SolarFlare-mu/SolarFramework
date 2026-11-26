@@ -8,6 +8,8 @@ import org.solarframework.core.util.SolarHome;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.solarframework.mail.spring.MailRegistry.DefaultMailService;
@@ -16,21 +18,20 @@ import static org.solarframework.mail.spring.MailRegistry.SolarMailManager;
 /** The mailboxes must survive the round trip through the config file, since that file is what an installation actually posts from after its first run. */
 class MailConfigFileTest {
 
-    private Path file;
+    private Path home, file;
     private String previousHome;
 
     @BeforeEach void makeFile() throws Exception {
         previousHome = System.getProperty(SolarHome.PROPERTY);
-        Path home = Files.createTempDirectory("mail-config");
+        home = Files.createTempDirectory("mail-config");
         System.setProperty(SolarHome.PROPERTY, home.toString());
         SolarHome.forgetDataFolder();
         file = home.resolve(MailConfig.FILE);
     }
+    /** Loading also starts the outbox, whose worker holds a lock file Windows will not delete, and writes outbox.json beside the mailboxes. */
     @AfterEach void removeFile() throws Exception {
-        Files.deleteIfExists(file);
-        Files.deleteIfExists(file.getParent());
-        Files.deleteIfExists(file.getParent().getParent());
-        Files.deleteIfExists(file.getParent().getParent().getParent());
+        if (SolarMailManager instanceof MailManager last) last.close();
+        try (Stream<Path> all = Files.walk(home)) { all.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete()); }
         if (previousHome == null) System.clearProperty(SolarHome.PROPERTY);
         else System.setProperty(SolarHome.PROPERTY, previousHome);
         SolarHome.forgetDataFolder();
@@ -72,9 +73,23 @@ class MailConfigFileTest {
         MailManager manager = new MailManager();
         manager.makeNewService(IMailService.DEFAULT, "smtp.example.com", 587, "agency@example.com", "secret", null);
         manager.LoadFromFile();
-        assertTrue(Files.exists(file));
+        assertNotNull(MailConfig.mailboxFiles().fileOf(IMailService.DEFAULT));
         assertEquals(1, manager.getServices().size());
         assertEquals("smtp.example.com", manager.getDefaultService().getHost());
+    }
+
+    /** What an installation already wrote in the one shared file must come across, and that file must survive under another name. */
+    @Test void theOldSharedFileIsImportedOnceAndKept() throws Exception {
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "{\"mailboxes\":[{\"name\":\"notices\",\"host\":\"smtp.other.com\",\"port\":25,\"username\":\"n@other.com\",\"password\":\"pass\",\"from\":\"n@other.com\",\"auth\":true,\"startTls\":false}]}");
+
+        MailManager manager = new MailManager();
+        manager.LoadFromFile();
+
+        assertEquals("smtp.other.com", manager.getService("notices").getHost());
+        assertFalse(manager.getService("notices").isStartTls());
+        assertFalse(Files.exists(file));
+        assertTrue(Files.exists(home.resolve(MailConfig.FILE + ".imported")));
     }
 
     /** The default falls to whatever is left, so a caller naming no mailbox never gets null while one still exists. */

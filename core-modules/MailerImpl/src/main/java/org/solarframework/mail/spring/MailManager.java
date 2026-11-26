@@ -2,10 +2,15 @@ package org.solarframework.mail.spring;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.solarframework.json.JSONFolder;
 import org.solarframework.json.JSONItem;
 import org.solarframework.mail.IMailManager;
+import org.solarframework.mail.IMailOutbox;
+import org.solarframework.mail.IMailOutboxFactory;
 import org.solarframework.mail.IMailService;
 import org.solarframework.mail.dto.MailboxDefinition;
+import org.solarframework.mail.dto.OutboxSettings;
+import org.solarframework.mail.dto.QueuedMail;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,6 +29,8 @@ public class MailManager implements IMailManager {
     private final Map<String, IMailService> services = new ConcurrentHashMap<>();
     /** Which mailbox a caller naming none gets. Null until one is registered. */
     private volatile String defaultName;
+    private volatile IMailOutbox outbox;
+    private volatile FileMailOutbox files;
 
     public MailManager() { SolarMailManager = this; }
 
@@ -70,6 +77,12 @@ public class MailManager implements IMailManager {
     /** Releases registrations from a context that is stopping, so its static entry points cannot retain old mailboxes. */
     public void close() {
         log.info("Closing mail manager with {} mailbox(es)", services.size());
+        synchronized (this) {
+            if (outbox != null) outbox.close();
+            if (files != null && files != outbox) files.close();
+            outbox = null;
+            files = null;
+        }
         IMailService registeredDefault = getDefaultService();
         services.clear();
         defaultName = null;
@@ -107,19 +120,44 @@ public class MailManager implements IMailManager {
 
     /** Clearing first is what makes a removal on a managing screen stick: the file is the whole truth afterwards. */
     @Override public void LoadFromFile() {
-        MailConfigFile file = JSONItem.ReadOrCreate(MailConfigFile.class, new MailConfigFile(this));
+        JSONFolder<MailboxDefinition> files = MailConfig.mailboxFiles().imported(MailConfig.FILE, "mailboxes");
+        if (files.all().isEmpty()) SaveAsFile(); // nothing is written down yet, so the setup held now is the first
         services.clear();
         defaultName = null;
-        for (MailboxDefinition d : file.getMailboxes()) {
+        for (MailboxDefinition d : files.all()) {
             IMailService target = makeNewService(d.name(), d.host(), d.port(), d.username(), d.password(), d.from());
             target.setAuth(d.auth());
             target.setStartTls(d.startTls());
         }
         log.info("Loaded {} mailbox(es)", services.size());
+        getOutbox();
     }
     @Override public void SaveAsFile() {
-        if (new MailConfigFile(this).Write() == null) log.error("Failed to write mail config file: {}", MailConfig.FILE);
+        MailConfig.mailboxFiles().saveAll(getMailboxDefinitions());
     }
 
+    @Override public void queue(String mailbox, String to, String subject, String body) { getOutbox().add(QueuedMail.createFor(mailbox, to, subject, body)); }
+    /** The file store too when another one is chosen: it holds what that store could not take. */
+    @Override public void resume() {
+        getOutbox().resume(null);
+        if (outbox != files) files.resume(null);
+    }
+    /**
+     * Built on first use rather than by the constructor, so a bare {@code new MailManager()} starts no thread and writes
+     * no file; {@link #LoadFromFile} asks for it, which is what sends the letters a previous run left behind.
+     */
+    @Override public synchronized IMailOutbox getOutbox() {
+        if (outbox != null) return outbox;
+        OutboxSettings settings = JSONItem.ReadOrCreate(OutboxSettingsJSON.class, new OutboxSettingsJSON()).settings();
+        FileMailOutbox fileStore = new FileMailOutbox(this::getService);
+        IMailOutbox chosen = OutboxSettings.FILE.equals(settings.store()) ? fileStore : ServiceLoader.load(IMailOutboxFactory.class, MailManager.class.getClassLoader()).stream().map(ServiceLoader.Provider::get).filter(f -> f.store().equals(settings.store())).findFirst()
+                .orElseThrow(() -> new IllegalStateException(MailConfig.OUTBOX_FILE + " names the " + settings.store() + " store, but no module on the classpath provides it" + (OutboxSettings.KAFKA.equals(settings.store()) ? " (add kafka-impl)" : "")))
+                .createFor(settings, this, fileStore, MailFailures::isPermanent);
+        fileStore.start(); // in every mode: it also sends what another store handed back
+        if (chosen != fileStore) chosen.start();
+        files = fileStore;
+        log.info("Queued mail waits in the {} store", settings.store());
+        return outbox = chosen;
+    }
     @Override public String toString() { return "MailManager[" + services.keySet() + "]"; }
 }
