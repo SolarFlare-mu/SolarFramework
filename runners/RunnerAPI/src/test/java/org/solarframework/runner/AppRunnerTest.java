@@ -53,4 +53,15 @@ class AppRunnerTest {
         assertFalse(r.awaitReady(() -> false, Duration.ofSeconds(30)));
         assertEquals(3, r.getExitCode());
     }
+
+    /** A reader that has seen two lines is handed only the third, and one whose count is from before a restart nothing. */
+    @Test
+    void outputIsReadFromWhereTheReaderStopped(@TempDir Path dir) throws Exception {
+        AppRunner r = program(dir, "System.out.println(\"one\"); System.out.println(\"two\"); System.out.println(\"three\"); Thread.sleep(60000);").start();
+        assertTrue(r.awaitReady(() -> r.outputAfter(0).printed() == 3, Duration.ofSeconds(30)), "the three lines should have been read");
+        r.stop();
+        assertEquals(List.of("one", "two", "three"), r.outputAfter(0).lines());
+        assertEquals(List.of("three"), r.outputAfter(2).lines());
+        assertEquals(List.of(), r.outputAfter(9).lines());
+    }
 }

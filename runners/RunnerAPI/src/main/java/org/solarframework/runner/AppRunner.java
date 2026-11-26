@@ -9,6 +9,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,13 @@ public abstract class AppRunner {
     private final Map<String, String> env = new LinkedHashMap<>();
     private volatile Process process;
     private volatile boolean stopping;
+    private volatile boolean logsOutputToHost = true;
+    private static final int KEPT_LINES = 2000;
+    private final ArrayDeque<String> recent = new ArrayDeque<>(); // its last output, kept across restarts so a failed start can still be read
+    private long printed; // every line it ever printed, the dropped ones included
+
+    /** What the program printed: {@code printed} counts every line so far, {@code lines} are the ones asked for. */
+    public record Output(long printed, List<String> lines) {}
 
     protected AppRunner(Path dir) { this.dir = dir.toAbsolutePath().normalize(); }
 
@@ -40,6 +48,9 @@ public abstract class AppRunner {
     public String name() { return dir.getFileName().toString(); }
 
     public AppRunner env(String key, String value) { env.put(key, value); return this; }
+
+    /** Whether its output is also written to the host's own log; either way it is kept for {@link #outputAfter}. On unless turned off, and it may be changed while the program runs. */
+    public AppRunner logOutputToHost(boolean logsOutputToHost) { this.logsOutputToHost = logsOutputToHost; return this; }
 
     /**
      * Its output is logged line by line under this runner's logger, tagged with {@link #name()}, so it has timestamps and
@@ -63,8 +74,23 @@ public abstract class AppRunner {
     private void relayOutput(Process p) {
         Logger out = LoggerFactory.getLogger(getClass());
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
-            for (String line; (line = reader.readLine()) != null; ) if (!line.isBlank()) out.info("[{}] {}", name(), line);
+            for (String line; (line = reader.readLine()) != null; ) if (!line.isBlank()) {
+                if (logsOutputToHost) out.info("[{}] {}", name(), line);
+                keep(line);
+            }
         } catch (IOException ignored) {} // the stream closes when the program ends
+    }
+
+    private synchronized void keep(String line) {
+        if (recent.size() == KEPT_LINES) recent.removeFirst();
+        recent.addLast(line);
+        printed++;
+    }
+
+    /** The kept lines printed after the first {@code seen}; a caller passes back {@link Output#printed()} to read only what is new. */
+    public synchronized Output outputAfter(long seen) {
+        long missed = Math.clamp(printed - seen, 0, recent.size()); // lines dropped from the front are gone, and a count from an earlier run reads as nothing new
+        return new Output(printed, recent.stream().skip(recent.size() - missed).toList());
     }
 
     private void logExit(Process p) {
