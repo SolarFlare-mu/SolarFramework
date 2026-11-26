@@ -2,7 +2,7 @@
 
 A framework built on Spring Boot 4 and Java 25 that gives an application ready-made stacks — database, AI, mail, backup, search, tournaments, a local HTTPS proxy, a Discord bot, outside-program runners — and the utilities around them.
 
-**Every stack also runs with no Spring application context**, because SolarERP carries them inside PF4J plugins: no implementation class carries a Spring stereotype, each `*Impl` module has one `@Configuration` for a host that wants beans, and the registry statics (`DatabaseRegistry`, `AIRegistry`, `MailRegistry`, `BackupRegistry`, `SearchRegistry`, `TournamentRegistry`) are filled the same way on both paths.
+**Every stack also runs with no Spring application context**, because SolarERP carries them inside PF4J plugins: no implementation class carries a Spring stereotype, each `*Impl` module has one `@Configuration` for a host that wants beans, and the registry statics (`DatabaseRegistry`, `AIRegistry`, `MailRegistry`, `BackupRegistry`, `SearchRegistry`, `KafkaRegistry`, `TournamentRegistry`) are filled the same way on both paths: each service puts itself in its registry when it is built.
 
 ## Modules
 Each module documents itself in its own README. `*API` modules hold the interfaces, `*Impl` the implementation — add both of a pair.
@@ -13,6 +13,7 @@ Each module documents itself in its own README. `*API` modules hold the interfac
 | Database | [DatabaseAPI](core-modules/DatabaseAPI/README.md) · [DatabaseImpl](core-modules/DatabaseImpl/README.md) |
 | AI | [AIAPI](core-modules/AIAPI/README.md) · [AIImpl](core-modules/AIImpl/README.md) — tutorial in [docs/AI.md](docs/AI.md) |
 | Mail | [MailerAPI](core-modules/MailerAPI/README.md) · [MailerImpl](core-modules/MailerImpl/README.md) |
+| Messaging | [KafkaAPI](core-modules/KafkaAPI/README.md) · [KafkaImpl](core-modules/KafkaImpl/README.md) |
 | Backup | [BackupAPI](core-modules/BackupAPI/README.md) · [BackupImpl](core-modules/BackupImpl/README.md) |
 | Search | [SearchAPI](core-modules/SearchAPI/README.md) · [SearchImpl](core-modules/SearchImpl/README.md) |
 | Tournaments | [TournamentAPI](misc-modules/TournamentAPI/README.md) · [TournamentImpl](misc-modules/TournamentImpl/README.md) |
@@ -66,6 +67,7 @@ ArtifactIds are lowercase kebab case (GitHub Packages rejects capitals) while th
 <artifactId>ai-api</artifactId>            <artifactId>ai-impl</artifactId>
 <artifactId>search-api</artifactId>        <artifactId>search-impl</artifactId>
 <artifactId>mailer-api</artifactId>        <artifactId>mailer-impl</artifactId>
+<artifactId>kafka-api</artifactId>         <artifactId>kafka-impl</artifactId>
 <artifactId>backup-api</artifactId>        <artifactId>backup-impl</artifactId>
 <artifactId>tournament-api</artifactId>    <artifactId>tournament-impl</artifactId>
 <artifactId>proxy-server-api</artifactId>  <artifactId>netty-proxy-server-impl</artifactId>
