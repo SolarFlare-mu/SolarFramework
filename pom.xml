@@ -53,6 +53,8 @@
         <module>core-modules/SearchImpl</module>
         <module>core-modules/MailerAPI</module>
         <module>core-modules/MailerImpl</module>
+        <module>core-modules/KafkaAPI</module>
+        <module>core-modules/KafkaImpl</module>
         <module>core-modules/BackupAPI</module>
         <module>core-modules/BackupImpl</module>
         <module>web-modules/WebUtils</module>
@@ -159,6 +161,16 @@
             <dependency>
                 <groupId>org.solarframework.mu</groupId>
                 <artifactId>mailer-impl</artifactId>
+                <version>1.0</version>
+            </dependency>
+            <dependency>
+                <groupId>org.solarframework.mu</groupId>
+                <artifactId>kafka-api</artifactId>
+                <version>1.0</version>
+            </dependency>
+            <dependency>
+                <groupId>org.solarframework.mu</groupId>
+                <artifactId>kafka-impl</artifactId>
                 <version>1.0</version>
             </dependency>
             <dependency>
