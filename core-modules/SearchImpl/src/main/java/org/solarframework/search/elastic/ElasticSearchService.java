@@ -8,6 +8,7 @@ import org.solarframework.search.ISearchService;
 import org.solarframework.search.dto.SearchDocument;
 import org.solarframework.search.dto.SearchQuery;
 import org.solarframework.search.dto.SearchResults;
+import org.solarframework.search.spring.SearchRegistry;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -28,7 +29,10 @@ public class ElasticSearchService implements ISearchService {
     private boolean reachable;
     private long probedAt;
 
-    public ElasticSearchService(String node) { this.node = node.endsWith("/") ? node.substring(0, node.length() - 1) : node; }
+    public ElasticSearchService(String node) {
+        this.node = node.endsWith("/") ? node.substring(0, node.length() - 1) : node;
+        SearchRegistry.SolarSearch = this;
+    }
 
     public String node() { return node; }
 
