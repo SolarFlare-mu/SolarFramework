@@ -6,7 +6,7 @@
 **No class carries a Spring stereotype**: the stack ships inside a SolarERP plugin, where there is no application context. `AIManager` and `AIService` are plain objects; `AIConfig` is the one `@Configuration` for a host that wants beans. `AI_PlainMain` and `AI_Main` (under `src/test`) are the same script on each path.
 
 - **`new AIManager()`** starts **empty** and registers itself as `AIRegistry.SolarAIManager`. An installation that configured no endpoint holds no service and no default — the ordinary case.
-- **`AIConfig`** seeds a `Default` service **only when `spring.ai.openai.base-url` is set** (with `spring.ai.openai.api-key`, `spring.ai.openai.chat.options.model`, `solar.ai.timeout-seconds`, default 300). It does not load the file: whoever starts the stack calls `LoadFromFile()` on `config/ai/agents.json` (`AIConfigFile`).
+- **`AIConfig`** seeds a `Default` service **only when `spring.ai.openai.base-url` is set** (with `spring.ai.openai.api-key`, `spring.ai.openai.chat.options.model`, `solar.ai.timeout-seconds`, default 300). It does not load the file: whoever starts the stack calls `LoadFromFile()`, which reads `config/ai/services` and `config/ai/assistants`, one `JSONFolder` file per item (`AIConfig.serviceFiles()`, `chatbotFiles()`). An older `config/ai/agents.json` is imported once and kept as `agents.json.imported`.
 - **`makeNewService(name, …)`** — the shorter forms copy the endpoint and key from the default service and throw when there is none.
 
 **Adding a service setting** means: the field + getter + setter on `AIService`, the getter + setter on `IAIService`, the field on `ServiceDefinition`, and `AIManager.LoadFromFile` / `SaveAsFile`; plus `AIConfig` if a property should seed it.

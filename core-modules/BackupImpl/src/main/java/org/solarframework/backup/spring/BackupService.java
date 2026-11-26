@@ -68,7 +68,7 @@ public class BackupService implements IBackupService {
             copyEveryDataSource(folder, sources, skipped);
             copyEveryIncludedPath(folder, paths, skipped);
             BackupEntry entry = new BackupEntry(id, Instant.now(), note, sizeOf(folder), sources, paths, skipped);
-            new BackupFile(entry).Write(folder.resolve(MANIFEST).toString());
+            new BackupJSON(entry).Write(folder.resolve(MANIFEST).toString());
             prune();
             log.info("Took backup {}", entry);
             return entry;
@@ -191,7 +191,7 @@ public class BackupService implements IBackupService {
 
     /** A folder with no readable manifest is not a backup this took, and is left alone rather than listed or deleted. */
     private BackupEntry readManifest(Path folder) {
-        BackupFile file = JSONItem.ReadJSON(folder.resolve(MANIFEST).toString(), BackupFile.class);
+        BackupJSON file = JSONItem.ReadJSON(folder.resolve(MANIFEST).toString(), BackupJSON.class);
         return file == null ? null : file.entry;
     }
 
@@ -259,7 +259,7 @@ public class BackupService implements IBackupService {
 
 
     @Override public void LoadFromFile() {
-        BackupSettingsFile file = JSONItem.ReadOrCreate(BackupSettingsFile.class, new BackupSettingsFile(this));
+        BackupSettingsJSON file = JSONItem.ReadOrCreate(BackupSettingsJSON.class, new BackupSettingsJSON(this));
         directory = file.getDirectory();
         keep = file.getKeep();
         keepDays = file.getKeepDays();
@@ -267,7 +267,7 @@ public class BackupService implements IBackupService {
         log.info("Backups go to {}, keeping {}{}, with {}", directory, keep <= 0 ? "every one" : keep, keepDays > 0 ? " and everything from the last " + keepDays + " day(s)" : "", includedPaths);
     }
     @Override public void SaveAsFile() {
-        if (new BackupSettingsFile(this).Write() == null) log.error("Failed to write backup settings file: {}", BackupConfig.FILE);
+        if (new BackupSettingsJSON(this).Write() == null) log.error("Failed to write backup settings file: {}", BackupConfig.FILE);
     }
 
     /** What a database tool needs out of {@code jdbc:mariadb://host:port/database?options}. */

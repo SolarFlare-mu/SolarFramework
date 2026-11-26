@@ -9,12 +9,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** AI services and chatbots as stored in `config/ai/agents.json`. */
-class AIConfigFile extends JSONItem<AIConfigFile> {
+class AIConfigJSON implements JSONItem<AIConfigJSON> {
 
     private final List<ServiceDefinition> services = new ArrayList<>();
     private final List<ChatbotDefinition> chatbots = new ArrayList<>();
 
-    public AIConfigFile(IAIManager manager) {
+    public AIConfigJSON(IAIManager manager) {
         services.addAll(manager.getServiceDefinitions());
         chatbots.addAll(manager.getChatbotDefinitions());
     }

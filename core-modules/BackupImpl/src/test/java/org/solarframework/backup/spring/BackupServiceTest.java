@@ -90,7 +90,7 @@ class BackupServiceTest {
     /** Rewrites a manifest as if it had been taken that many days ago - the only way to test a window without waiting a week. */
     private void age(BackupEntry entry, int days) {
         BackupEntry aged = new BackupEntry(entry.id(), Instant.now().minus(days, ChronoUnit.DAYS), entry.note(), entry.sizeBytes(), entry.sources(), entry.paths(), entry.skipped());
-        new BackupFile(aged).Write(root.resolve(entry.id()).resolve("backup.json").toString());
+        new BackupJSON(aged).Write(root.resolve(entry.id()).resolve("backup.json").toString());
     }
 
     @Test void keepingNothingKeepsEverything() throws Exception {

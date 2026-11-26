@@ -7,13 +7,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Backup settings as stored in `config/backup/settings.json`. */
-class BackupSettingsFile extends JSONItem<BackupSettingsFile> {
+class BackupSettingsJSON implements JSONItem<BackupSettingsJSON> {
     private final String directory;
     private final int keep;
     private final int keepDays;
     private final List<String> includedPaths;
 
-    public BackupSettingsFile(IBackupService service) {
+    public BackupSettingsJSON(IBackupService service) {
         directory = service.getDirectory();
         keep = service.getKeep();
         keepDays = service.getKeepDays();

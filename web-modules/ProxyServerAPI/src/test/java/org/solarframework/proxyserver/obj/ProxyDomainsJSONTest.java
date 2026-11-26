@@ -5,7 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.solarframework.json.JSONItem;
 import org.solarframework.proxyserver.obj.domains.Domain;
-import org.solarframework.proxyserver.obj.domains.ProxyDomainsFile;
+import org.solarframework.proxyserver.obj.domains.ProxyDomainsJSON;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,7 +14,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** A domain and its subdomains must survive the round trip through the JSON file, since a restart has nothing else to rebuild the proxy from. */
-class ProxyDomainsFileTest {
+class ProxyDomainsJSONTest {
 
     private Path file;
 
@@ -29,9 +29,9 @@ class ProxyDomainsFileTest {
         Domain domain = new Domain("127.0.0.1", "mysite.com");
         domain.addSubdomain("www");
         domain.addSubdomain("admin", "http://localhost:8090");
-        new ProxyDomainsFile(List.of(domain)).Write(file.toString());
+        new ProxyDomainsJSON(List.of(domain)).Write(file.toString());
 
-        List<Domain> reloaded = JSONItem.ReadJSON(file.toString(), ProxyDomainsFile.class).domains();
+        List<Domain> reloaded = JSONItem.ReadJSON(file.toString(), ProxyDomainsJSON.class).domains();
         assertEquals(1, reloaded.size());
         Domain reloadedDomain = reloaded.getFirst();
         assertEquals("mysite.com", reloadedDomain.getName());
@@ -42,7 +42,7 @@ class ProxyDomainsFileTest {
 
     /** No file yet must not fail the boot - it is the ordinary first run with nothing configured. */
     @Test void aMissingFileLoadsAsEmptyAndWritesItself() {
-        ProxyDomainsFile loaded = JSONItem.ReadOrCreate(file.toString(), ProxyDomainsFile.class, new ProxyDomainsFile(List.of()));
+        ProxyDomainsJSON loaded = JSONItem.ReadOrCreate(file.toString(), ProxyDomainsJSON.class, new ProxyDomainsJSON(List.of()));
         assertTrue(loaded.domains().isEmpty());
         assertTrue(Files.exists(file));
     }

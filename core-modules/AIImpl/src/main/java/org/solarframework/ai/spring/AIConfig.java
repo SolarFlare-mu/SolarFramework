@@ -3,6 +3,9 @@ package org.solarframework.ai.spring;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.solarframework.ai.IAIManager;
 import org.solarframework.ai.IAIService;
+import org.solarframework.ai.dto.ChatbotDefinition;
+import org.solarframework.ai.dto.ServiceDefinition;
+import org.solarframework.json.JSONFolder;
 import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,8 +30,12 @@ import java.util.concurrent.TimeUnit;
 @Configuration
 public class AIConfig {
 
-    /** Where a host keeps its endpoints and agents unless it says otherwise - one folder per area under config/, as {@code DatabaseConfig.FILE} and {@code MailConfig.FILE} do. The manager is not loaded from it here: an installation with no AI in it should never open the file at all, so whoever starts the stack reads it. */
+    /** The one file endpoints and agents used to share. It is imported into {@link #serviceFiles} and {@link #chatbotFiles} the first time the manager loads, then kept under another name. */
     public static final String FILE = "config/ai/agents.json";
+
+    // The manager is not loaded from these here: an installation with no AI in it should never open them at all, so whoever starts the stack reads them.
+    public static JSONFolder<ServiceDefinition> serviceFiles() { return new JSONFolder<>("config/ai/services", ServiceDefinition.class, ServiceDefinition::name); }
+    public static JSONFolder<ChatbotDefinition> chatbotFiles() { return new JSONFolder<>("config/ai/assistants", ChatbotDefinition.class, ChatbotDefinition::name); }
 
     @Bean(destroyMethod = "close")
     public IAIManager solarAIManager(ObjectProvider<ToolCallingManager> toolCalling, @Value("${spring.ai.openai.base-url:#{null}}") String baseUrl, @Value("${spring.ai.openai.api-key:N/A}") String apiKey, @Value("${spring.ai.openai.chat.options.model:#{null}}") String model, @Value("${solar.ai.timeout-seconds:300}") int timeoutSeconds) {

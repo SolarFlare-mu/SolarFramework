@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,7 +37,7 @@ class AIServiceKeyTest {
         System.setProperty(NAME, "gsk_secret");
         service.setApiKey("${" + NAME + "}");
         assertTrue(service.isAvailable());
-        assertEquals(java.util.List.of("cloud-model"), service.getAvailableModels(), "the standard list stands in for LM Studio's");
+        assertEquals(List.of("cloud-model"), service.getAvailableModels(), "the standard list stands in for LM Studio's");
         assertEquals("${" + NAME + "}", service.getApiKey(), "the reference is kept, so saving never writes the secret");
     }
 

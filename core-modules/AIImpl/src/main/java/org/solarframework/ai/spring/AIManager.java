@@ -7,7 +7,7 @@ import org.solarframework.ai.IAIManager;
 import org.solarframework.ai.IAIService;
 import org.solarframework.ai.dto.ChatbotDefinition;
 import org.solarframework.ai.dto.ServiceDefinition;
-import org.solarframework.json.JSONItem;
+import org.solarframework.json.JSONFolder;
 import org.springframework.ai.model.tool.ToolCallingManager;
 
 import java.util.*;
@@ -162,10 +162,15 @@ public class AIManager implements IAIManager {
     }
 
     @Override public void LoadFromFile() {
-        AIConfigFile file = JSONItem.ReadOrCreate(AIConfigFile.class, new AIConfigFile(this));
+        JSONFolder<ServiceDefinition> serviceFiles = AIConfig.serviceFiles();
+        JSONFolder<ChatbotDefinition> chatbotFiles = AIConfig.chatbotFiles();
+        serviceFiles.importFrom(AIConfig.FILE, "services");
+        chatbotFiles.importFrom(AIConfig.FILE, "chatbots");
+        JSONFolder.retire(AIConfig.FILE);
+        if (serviceFiles.all().isEmpty() && chatbotFiles.all().isEmpty()) SaveAsFile(); // nothing is written down yet, so the setup held now is the first
         services.clear();
         defaultName = null;
-        for (ServiceDefinition d : file.getServices()) {
+        for (ServiceDefinition d : serviceFiles.all()) {
             IAIService target = makeNewService(d.name(), d.baseUrl(), d.apiKey(), d.model());
             target.setTimeoutSeconds(d.timeoutSeconds());
             target.setRequestsPerMinute(d.requestsPerMinute());
@@ -174,12 +179,13 @@ public class AIManager implements IAIManager {
         // A restored agent has its persona, model and bounds but no tools - those are live objects and belong to
         // whoever runs it.
         chatbots.clear();
-        for (ChatbotDefinition d : file.getChatbots()) addChatbot(d);
+        for (ChatbotDefinition d : chatbotFiles.all()) addChatbot(d);
 
         log.info("Loaded {} service(s) and {} chatbot(s)", services.size(), chatbots.size());
     }
     @Override public void SaveAsFile() {
-        if (new AIConfigFile(this).Write() == null) log.error("Failed to write AI config file: {}", AIConfig.FILE);
+        AIConfig.serviceFiles().saveAll(getServiceDefinitions());
+        AIConfig.chatbotFiles().saveAll(getChatbotDefinitions());
     }
 
     @Override public String toString() { return "AIManager[" + services.keySet() + ", " + chatbots.size() + " chatbot(s)]"; }

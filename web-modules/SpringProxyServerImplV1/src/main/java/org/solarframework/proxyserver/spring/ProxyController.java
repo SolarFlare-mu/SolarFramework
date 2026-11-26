@@ -9,6 +9,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -51,7 +52,7 @@ public class ProxyController {
             HttpResponse<InputStream> response = CLIENT.send(get.build(), HttpResponse.BodyHandlers.ofInputStream());
             MediaType type = response.headers().firstValue(HttpHeaders.CONTENT_TYPE).map(MediaType::parseMediaType).orElse(MediaType.APPLICATION_OCTET_STREAM);
             return ResponseEntity.status(response.statusCode()).contentType(type).body(new InputStreamResource(response.body()));
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
         }
     }

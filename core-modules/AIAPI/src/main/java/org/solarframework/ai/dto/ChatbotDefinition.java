@@ -1,5 +1,7 @@
 package org.solarframework.ai.dto;
 
+import org.solarframework.json.JSONItem;
+
 import java.util.List;
 
 /**
@@ -14,7 +16,7 @@ import java.util.List;
  * and tools are absent — a generic record should not have to know what "the data dictionary" is in
  * order to carry the fact that one agent may read it.
  */
-public record ChatbotDefinition(String name, String serviceName, String systemPrompt, AIOptions options, AIOptions agentOptions, int maxSteps, List<String> attributes) {
+public record ChatbotDefinition(String name, String serviceName, String systemPrompt, AIOptions options, AIOptions agentOptions, int maxSteps, List<String> attributes) implements JSONItem<ChatbotDefinition> {
 
     public ChatbotDefinition {
         serviceName = serviceName == null ? "" : serviceName.trim();

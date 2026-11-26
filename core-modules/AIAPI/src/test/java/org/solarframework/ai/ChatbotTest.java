@@ -5,6 +5,7 @@ import org.solarframework.ai.dto.AIOptions;
 import org.solarframework.ai.dto.ChatbotDefinition;
 import org.solarframework.ai.dto.ToolCall;
 import org.solarframework.ai.memory.Memory;
+import org.solarframework.ai.obj.ChatMessage;
 import org.solarframework.ai.obj.Conversation;
 
 import java.util.List;
@@ -106,7 +107,7 @@ class ChatbotTest {
 
     @Test void clearingKeepsThePersonaAndDropsTheRest() {
         Conversation c = bot().systemPrompt("You are terse.").build().startConversation();
-        c.addMessage(org.solarframework.ai.obj.ChatMessage.user("hello"));
+        c.addMessage(ChatMessage.user("hello"));
         c.setSummary("notes");
 
         c.clearHistory();

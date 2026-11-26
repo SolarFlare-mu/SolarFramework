@@ -9,7 +9,6 @@ import org.solarframework.ai.dto.AIOptions;
 import org.solarframework.ai.dto.ChatbotDefinition;
 import org.solarframework.core.util.SolarHome;
 
-import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -19,24 +18,19 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Config-file round-trip. Needs no server. */
 class AIConfigFileTest {
 
-    private Path file;
+    private Path home;
     private AIManager manager;
     private String previousHome;
 
     @BeforeEach void setUp() throws Exception {
         previousHome = System.getProperty(SolarHome.PROPERTY);
-        Path home = Files.createTempDirectory("ai-config");
+        home = Files.createTempDirectory("ai-config");
         System.setProperty(SolarHome.PROPERTY, home.toString());
         SolarHome.forgetDataFolder();
-        file = home.resolve(AIConfig.FILE);
         manager = AIManagerTest.freshManager();
     }
 
-    @AfterEach void tearDown() throws Exception {
-        Files.deleteIfExists(file);
-        Files.deleteIfExists(file.getParent());
-        Files.deleteIfExists(file.getParent().getParent());
-        Files.deleteIfExists(file.getParent().getParent().getParent());
+    @AfterEach void tearDown() {
         if (previousHome == null) System.clearProperty(SolarHome.PROPERTY);
         else System.setProperty(SolarHome.PROPERTY, previousHome);
         SolarHome.forgetDataFolder();
@@ -48,7 +42,7 @@ class AIConfigFileTest {
         try {
             manager.makeNewService("cloud", "https://api.groq.com/openai", "${SOLAR_AI_CONFIG_TEST_KEY}", "openai/gpt-oss-120b");
             manager.SaveAsFile();
-            assertFalse(Files.readString(file).contains("gsk_secret"));
+            assertFalse(Files.readString(serviceFile("cloud")).contains("gsk_secret"));
             AIManager reloaded = AIManagerTest.freshManager();
             reloaded.LoadFromFile();
             assertEquals("${SOLAR_AI_CONFIG_TEST_KEY}", reloaded.getService("cloud").getApiKey());
@@ -61,7 +55,7 @@ class AIConfigFileTest {
         manager.makeNewService("coder", "qwen/qwen3-coder-30b");
         manager.SaveAsFile();
 
-        assertTrue(new File(file.toString()).isFile());
+        assertTrue(Files.isRegularFile(serviceFile("coder")));
 
         AIManager reloaded = AIManagerTest.freshManager();
         reloaded.LoadFromFile();
@@ -132,7 +126,41 @@ class AIConfigFileTest {
         manager.makeNewService("triage");
         manager.LoadFromFile();
 
-        assertTrue(new File(file.toString()).isFile());
+        assertTrue(Files.isRegularFile(serviceFile("triage")));
         assertTrue(manager.hasService("triage"));
     }
+
+    /** What an installation already wrote in the one shared file must come across untouched, and that file must survive under another name. */
+    @Test void theOldSharedFileIsImportedOnceAndKept() throws Exception {
+        Path old = home.resolve(AIConfig.FILE);
+        Files.createDirectories(old.getParent());
+        Files.writeString(old, "{\"services\":[{\"name\":\"cloud\",\"baseUrl\":\"http://x\",\"apiKey\":\"${KEY}\",\"model\":\"m\",\"timeoutSeconds\":60,\"requestsPerMinute\":10}],\"chatbots\":[{\"name\":\"helper\",\"serviceName\":\"cloud\",\"systemPrompt\":\"You help.\",\"maxSteps\":6}]}");
+
+        AIManager reloaded = AIManagerTest.freshManager();
+        reloaded.LoadFromFile();
+
+        assertEquals("${KEY}", reloaded.getService("cloud").getApiKey());
+        assertEquals("You help.", reloaded.getChatbot("helper").getSystemPrompt());
+        assertTrue(Files.isRegularFile(serviceFile("cloud")));
+        assertTrue(Files.isRegularFile(home.resolve("config/ai/assistants/helper.json")));
+        assertFalse(Files.exists(old));
+        assertTrue(Files.exists(home.resolve(AIConfig.FILE + ".imported")));
+    }
+
+    /** A folder is where the file lies, so saving a service, which the screen does on every change, must not pull it out again. */
+    @Test void savingLeavesAnItemInItsFolderAndRemovesWhatWasDeleted() throws Exception {
+        manager.makeNewService("kept");
+        manager.makeNewService("gone");
+        manager.SaveAsFile();
+        assertNull(AIConfig.serviceFiles().changeFolder("add", null, "Cloud"));
+        AIConfig.serviceFiles().move("kept", "Cloud");
+
+        manager.removeService("gone");
+        manager.SaveAsFile();
+
+        assertEquals("Cloud", AIConfig.serviceFiles().folderOf("kept"));
+        assertNull(AIConfig.serviceFiles().fileOf("gone"));
+    }
+
+    private Path serviceFile(String name) { return home.resolve("config/ai/services/" + name + ".json"); }
 }

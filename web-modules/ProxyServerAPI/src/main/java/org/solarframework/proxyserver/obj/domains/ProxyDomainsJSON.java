@@ -7,17 +7,17 @@ import java.util.List;
 
 /** Every domain the proxy serves, replacing the {@code web_domain}/{@code web_subdomain} tables - a full reload is
  *  already how the admin screen saved them, so a JSON file loses nothing a query would have given it. */
-public class ProxyDomainsFile extends JSONItem<ProxyDomainsFile> {
+public class ProxyDomainsJSON implements JSONItem<ProxyDomainsJSON> {
     private final List<Domain> domains;
 
     @Override
     public String file() { return "config/proxy/domains.json"; }
 
-    public ProxyDomainsFile(List<Domain> domains) {
+    public ProxyDomainsJSON(List<Domain> domains) {
         this.domains = domains;
     }
 
     public List<Domain> domains() { return domains; }
 
-    public static List<Domain> read() { return ReadOrCreate(ProxyDomainsFile.class, new ProxyDomainsFile(new ArrayList<>())).domains(); }
+    public static List<Domain> read() { return JSONItem.ReadOrCreate(ProxyDomainsJSON.class, new ProxyDomainsJSON(new ArrayList<>())).domains(); }
 }

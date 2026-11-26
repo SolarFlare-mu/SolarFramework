@@ -4,7 +4,9 @@ import org.junit.jupiter.api.Test;
 import org.solarframework.ai.AITool;
 import org.solarframework.ai.AIToolSpec;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.execution.ToolExecutionException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -74,7 +76,7 @@ class ToolAdapterTest {
     }
 
     @Test void specsOfOneClassAreAllKept() { // objects of one class count as one tool set, but specs are many of one class
-        List<Object> held = new java.util.ArrayList<>();
+        List<Object> held = new ArrayList<>();
         AIToolSpec first = new AIToolSpec("a", "A.", List.of(), _ -> "a"), second = new AIToolSpec("b", "B.", List.of(), _ -> "b");
         for (Object tool : new Object[]{first, second, new Clock(), new Clock()}) if (!AIToolSpec.isHeldIn(held, tool)) held.add(tool);
         assertEquals(3, held.size());
@@ -82,7 +84,7 @@ class ToolAdapterTest {
 
     @Test void aFailingSpecIsReportedAsAToolFailure() {
         ToolCallback callback = adapter.callbacks(new AIToolSpec("boom", "Fails.", List.of(), _ -> { throw new IllegalStateException("no"); })).getFirst();
-        assertThrows(org.springframework.ai.tool.execution.ToolExecutionException.class, () -> callback.call("{}"));
+        assertThrows(ToolExecutionException.class, () -> callback.call("{}"));
     }
 
     public static class Clock {
