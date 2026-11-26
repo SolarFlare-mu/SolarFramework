@@ -8,6 +8,7 @@ import org.solarframework.db.spring.DatabaseObject;
 import org.solarframework.db.test.obj.Order;
 import org.solarframework.db.test.obj.User;
 
+import java.lang.reflect.Proxy;
 import java.time.Instant;
 import java.util.List;
 
@@ -91,7 +92,7 @@ class DatabaseIdentityTest {
         makeNewUserWith2Orders(1);
         SolarDBManager.resetAllCaches(); // so the read hands back a fresh lazy list, not the registered writer's
         User u = fetchUser(1);
-        assertTrue(java.lang.reflect.Proxy.isProxyClass(u.orders.getClass()), "the read must leave a lazy, faultable list in place - nulling it is what made every child invisible");
+        assertTrue(Proxy.isProxyClass(u.orders.getClass()), "the read must leave a lazy, faultable list in place - nulling it is what made every child invisible");
         assertEquals(2, u.getOrders().size(), "first access faults it, closed EntityManager or not");
     }
 
@@ -105,7 +106,7 @@ class DatabaseIdentityTest {
         makeNewUserWith2Orders(1);
         SolarDBManager.resetAllCaches();
         User u = fetchUser(1);
-        assertTrue(java.lang.reflect.Proxy.isProxyClass(u.orderSet.getClass()), "a Set field must be left lazy too, not loaded eagerly");
+        assertTrue(Proxy.isProxyClass(u.orderSet.getClass()), "a Set field must be left lazy too, not loaded eagerly");
         assertEquals(List.of("Egg", "Steak"), u.getOrderSet().stream().map(Order::getItem).sorted().toList(), "and it must fault into the same children the List sees");
     }
 

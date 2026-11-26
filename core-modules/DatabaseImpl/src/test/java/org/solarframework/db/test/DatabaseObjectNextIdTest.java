@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.solarframework.db.spring.DatabaseObject;
 
 import java.time.Instant;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -31,8 +32,8 @@ class DatabaseObjectNextIdTest {
     }
     @Test
     void concurrentCallersNeverCollide() throws InterruptedException {
-        Set<Long> seen = java.util.Collections.synchronizedSet(new HashSet<>());
-        Set<Long> duplicates = java.util.Collections.synchronizedSet(new HashSet<>());
+        Set<Long> seen = Collections.synchronizedSet(new HashSet<>());
+        Set<Long> duplicates = Collections.synchronizedSet(new HashSet<>());
         Thread[] threads = IntStream.range(0, 8).mapToObj(t -> new Thread(() -> {
             for (int i = 0; i < 500; i++) {
                 long id = DatabaseObject.nextId();

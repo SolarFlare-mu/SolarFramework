@@ -1,4 +1,4 @@
-package org.solarframework.db.spring;
+package org.solarframework.db.spring.hibernate;
 
 
 import org.hibernate.boot.model.naming.Identifier;

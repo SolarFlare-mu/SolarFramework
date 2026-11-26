@@ -4,6 +4,8 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.solarframework.db.api.IEntityInfo;
 import org.solarframework.db.spring.*;
+import org.solarframework.db.spring.entity.*;
+import org.solarframework.db.spring.transaction.*;
 import org.solarframework.db.test.SolarH2Test;
 import org.solarframework.db.test.obj.PluginLoadedRecord;
 import org.solarframework.db.test.obj.User;
@@ -14,6 +16,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Constructor;
+import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -42,8 +45,8 @@ class JpaSourceRegistrarTest {
         try (EntityManager em = beans.entityManagerFactory().createEntityManager()) {
             em.getTransaction().begin();
             User u = new User(9001L, "Registrar", "registrar@example.com");
-            u.setCreatedAt(java.time.Instant.now());
-            u.setUpdatedAt(java.time.Instant.now());
+            u.setCreatedAt(Instant.now());
+            u.setUpdatedAt(Instant.now());
             em.persist(u);
             em.getTransaction().commit();
         }

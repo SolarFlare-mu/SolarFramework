@@ -1,4 +1,4 @@
-package org.solarframework.db.spring;
+package org.solarframework.db.spring.hibernate;
 
 import org.solarframework.db.api.DatabaseType;
 

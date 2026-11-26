@@ -14,7 +14,12 @@ import org.solarframework.db.api.*;
 import org.solarframework.db.api.dto.DatabaseStats;
 import org.solarframework.db.api.dto.TableStats;
 import org.solarframework.db.exception.DataMigrationException;
-import org.solarframework.json.JSONItem;
+import org.solarframework.db.spring.entity.DBInstanceService;
+import org.solarframework.db.spring.entity.EntityIdentity;
+import org.solarframework.db.spring.entity.EntityInfo;
+import org.solarframework.db.spring.transaction.DatabaseUtils;
+import org.solarframework.db.spring.transaction.JpaSourceRegistrar;
+import org.solarframework.json.JSONFolder;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
@@ -23,14 +28,22 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.sql.Date;
 import java.sql.Driver;
+import java.sql.Time;
+import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import static org.solarframework.core.util.ClassUtils.*;
-import static org.solarframework.db.spring.DBInstanceService.*;
+import static org.solarframework.db.spring.entity.DBInstanceService.*;
 import static org.solarframework.db.spring.DatabaseConfig.defaultConnectionString;
 import static org.solarframework.db.spring.DatabaseObject.*;
 import static org.solarframework.db.spring.DatabaseRegistry.DefaultDBService;
@@ -92,12 +105,8 @@ public class DatabaseManager implements IDatabaseManager {
     public void reload() {
         if (Instant.now().isAfter(Cooldown)) {
             Cooldown = Instant.now().plusSeconds(5);
-            IdFields.clear();
+            DBInstanceService.clearFieldCaches();
             TableNames.clear();
-            CachedFields.clear();
-            LazyFields.clear();
-            ToOneFields.clear(); // keyed by class name like the two above: after an in-process restart the name is the same but the Field belongs to a class that is gone
-            OneToManyFields.clear();
             DatabaseService.clearLazySelects();
             serviceCache.clear();
             entityServiceCache.clear();
@@ -150,9 +159,10 @@ public class DatabaseManager implements IDatabaseManager {
             } else {
                 log.error("Entity class [{}] is NOT CHILD of DatabaseObject<>.", C.getName());
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (NoSuchMethodException e) {
             log.error("{} does not have a default constructor.", C.getName());
+        } catch (Exception e) {
+            log.error("Could not verify entity [{}] for [{}].", C.getName(), ds.getName(), e);
         }
     }
 
@@ -471,15 +481,12 @@ public class DatabaseManager implements IDatabaseManager {
 
 
     @Override public void LoadFromFile() {
-        DataSourceFile file = JSONItem.ReadOrCreate(DataSourceFile.class, new DataSourceFile(this));
-        List<DatabaseService> readSources = file.getSources();
-        if (readSources.isEmpty()) {
-            readSources = new DataSourceFile(this).Write().getSources();
-            log.warn("No database sources found, re-creating source file using default sources.");
-        }
-        if (readSources.stream().filter(IDatabaseService::isDefault).count() != 1) {
-            readSources = new DataSourceFile(this).Write().getSources();
-            log.warn("None or multiple default database sources found, re-creating source file using default sources.");
+        JSONFolder<DatabaseService> files = DatabaseConfig.sourceFiles().imported(DatabaseConfig.FILE, "sources");
+        List<DatabaseService> readSources = files.all();
+        if (readSources.stream().noneMatch(IDatabaseService::isDefault)) { // only the default is rebuilt: the other files are untouched, so damage to one source never costs the rest
+            log.warn("The default database source was not found, writing it again.");
+            files.save((DatabaseService) getDefaultService());
+            readSources = files.all();
         }
 
         DatabaseService defaultSource = readSources.stream().filter(IDatabaseService::isDefault).findFirst().orElseThrow();
@@ -502,8 +509,8 @@ public class DatabaseManager implements IDatabaseManager {
             log.error("Failed to write data source file, no database sources found.");
         } else if (getSources().stream().filter(IDatabaseService::isDefault).count() != 1) {
             log.warn("Failed to write data source file, none or multiple default database sources found.");
-        } else if (new DataSourceFile(this).Write() == null) {
-            log.error("Failed to write data source file: {}", DatabaseConfig.FILE);
+        } else {
+            DatabaseConfig.sourceFiles().saveAll(getSources().stream().map(DatabaseService.class::cast).toList());
         }
     }
 
@@ -607,23 +614,23 @@ public class DatabaseManager implements IDatabaseManager {
     private static Object normalize(Object v) {
         return switch (v) {
             case null -> null;
-            case java.time.Instant i -> java.sql.Timestamp.from(i);
-            case java.time.OffsetDateTime o -> java.sql.Timestamp.from(o.toInstant());
-            case java.time.ZonedDateTime z -> java.sql.Timestamp.from(z.toInstant());
-            case java.time.LocalDateTime l -> java.sql.Timestamp.valueOf(l);
-            case java.time.LocalDate d -> java.sql.Date.valueOf(d);          // DATE columns
-            case java.time.LocalTime t -> java.sql.Time.valueOf(t);          // TIME columns
-            case Long epoch -> new java.sql.Timestamp(epoch);                // SQLite INTEGER storage
+            case Instant i -> Timestamp.from(i);
+            case OffsetDateTime o -> Timestamp.from(o.toInstant());
+            case ZonedDateTime z -> Timestamp.from(z.toInstant());
+            case LocalDateTime l -> Timestamp.valueOf(l);
+            case LocalDate d -> Date.valueOf(d);          // DATE columns
+            case LocalTime t -> Time.valueOf(t);          // TIME columns
+            case Long epoch -> new Timestamp(epoch);      // SQLite INTEGER storage
             case String s -> parseTemporal(s);
             default -> v;
         };
     }
     private static Object parseTemporal(String s) {
-        try { return java.sql.Timestamp.from(java.time.Instant.parse(s)); }                    // ...Z
+        try { return Timestamp.from(Instant.parse(s)); }                    // ...Z
         catch (Exception e1) { /* fall through */ }
-        try { return java.sql.Timestamp.valueOf(java.time.LocalDateTime.parse(s)); }           // ISO, no zone
+        try { return Timestamp.valueOf(LocalDateTime.parse(s)); }           // ISO, no zone
         catch (Exception e2) { /* fall through */ }
-        try { return java.sql.Timestamp.valueOf(s); }                                          // "2026-07-04 00:22:08"
-        catch (Exception e3) { return s; }                                                     // let the driver decide
+        try { return Timestamp.valueOf(s); }                                // "2026-07-04 00:22:08"
+        catch (Exception e3) { return s; }                                  // let the driver decide
     }
 }

@@ -2,6 +2,8 @@ package org.solarframework.db.spring;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Scheduler;
+import org.solarframework.db.spring.transaction.JpaSourceRegistrar;
+import org.solarframework.json.JSONFolder;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.caffeine.CaffeineCache;
@@ -42,6 +44,7 @@ public class DatabaseConfig {
 
     /** Where a host keeps its data sources unless it says otherwise - one folder per area under config/, as {@code AIConfig.FILE} and {@code MailConfig.FILE} do. The manager is not loaded from it here: a host reads the file at the point in its own start-up where the entity classes it names already exist. */
     public static final String FILE = "config/data/database.json";
+    public static JSONFolder<DatabaseService> sourceFiles() { return new JSONFolder<>("config/data/sources", DatabaseService.class, DatabaseService::getName); } // one file each, so damage to one source leaves the others readable; what FILE held is imported on the first load
 
     protected static String defaultConnectionString;
 

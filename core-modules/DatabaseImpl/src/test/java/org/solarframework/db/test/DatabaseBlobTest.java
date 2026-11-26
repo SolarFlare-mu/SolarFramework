@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.solarframework.db.api.IEntityInfo;
 import org.solarframework.db.spring.DatabaseObject;
-import org.solarframework.db.spring.EntityInfo;
+import org.solarframework.db.spring.entity.EntityInfo;
 import org.solarframework.db.test.obj.Order;
 import org.solarframework.db.test.obj.User;
 

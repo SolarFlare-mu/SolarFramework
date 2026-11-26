@@ -1,8 +1,11 @@
-package org.solarframework.db.spring;
+package org.solarframework.db.spring.transaction;
 
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.spi.PersistenceUnitInfo;
 import org.hibernate.jpa.HibernatePersistenceProvider;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.solarframework.db.spring.DatabaseManager;
+import org.solarframework.db.spring.DatabaseService;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
@@ -65,7 +68,7 @@ public final class JpaSourceRegistrar {
         // DatabaseService#reload() nulls jpaBeans (the DataSource it was built around just closed) but has
         // no access to the ApplicationContext to also drop the stale bean registration - clean up here
         // defensively so a re-register after reload() doesn't collide with the orphaned singleton.
-        var beanFactory = (org.springframework.beans.factory.support.DefaultListableBeanFactory) context.getBeanFactory();
+        var beanFactory = (DefaultListableBeanFactory) context.getBeanFactory();
         String emfName = source.jpaBeanName() + "_emf";
         String txName = source.jpaBeanName() + "_txManager";
         if (beanFactory.containsSingleton(emfName)) beanFactory.destroySingleton(emfName);
@@ -81,7 +84,7 @@ public final class JpaSourceRegistrar {
     public static void unregister(DatabaseService source, ConfigurableApplicationContext context) {
         JpaSourceBeans beans = source.jpaBeans; // raw field - nothing to tear down should never trigger a build just to check
         if (beans == null) return;
-        var beanFactory = (org.springframework.beans.factory.support.DefaultListableBeanFactory) context.getBeanFactory();
+        var beanFactory = (DefaultListableBeanFactory) context.getBeanFactory();
         beanFactory.destroySingleton(source.jpaBeanName() + "_emf");
         beanFactory.destroySingleton(source.jpaBeanName() + "_txManager");
         source.setJpaBeans(null);

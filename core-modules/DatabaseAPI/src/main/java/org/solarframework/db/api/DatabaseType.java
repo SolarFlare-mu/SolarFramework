@@ -78,7 +78,7 @@ public enum DatabaseType {
             "org.sqlite.JDBC",
             "jdbc:sqlite:",
             null,
-            "org.solarframework.db.spring.SolarSQLiteDialect",
+            "org.solarframework.db.spring.hibernate.SolarSQLiteDialect",
             false,
             false,
             true,

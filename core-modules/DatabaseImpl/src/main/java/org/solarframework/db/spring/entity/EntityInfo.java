@@ -1,9 +1,10 @@
-package org.solarframework.db.spring;
+package org.solarframework.db.spring.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import org.solarframework.db.api.IEntityInfo;
 import org.solarframework.db.api.dto.TableStats;
+import org.solarframework.db.spring.DatabaseObject;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;

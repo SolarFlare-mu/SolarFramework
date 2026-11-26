@@ -2,7 +2,7 @@ package org.solarframework.db.test;
 
 import org.junit.jupiter.api.Test;
 import org.solarframework.db.api.DatabaseType;
-import org.solarframework.db.spring.SolarSQLiteDialect;
+import org.solarframework.db.spring.hibernate.SolarSQLiteDialect;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

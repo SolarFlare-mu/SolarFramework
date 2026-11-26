@@ -3,7 +3,7 @@ package org.solarframework.db.test.transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.solarframework.db.spring.DatabaseService;
-import org.solarframework.db.spring.JpaSourceRegistrar;
+import org.solarframework.db.spring.transaction.JpaSourceRegistrar;
 import org.solarframework.db.test.SolarH2Test;
 import org.solarframework.db.test.obj.Order;
 import org.solarframework.db.test.obj.User;

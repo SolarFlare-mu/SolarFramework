@@ -23,8 +23,15 @@ import org.slf4j.LoggerFactory;
 import org.solarframework.core.util.SolarHome;
 import org.solarframework.db.api.*;
 import org.solarframework.db.api.dto.DatabaseStats;
+import org.solarframework.json.JSONItem;
 import org.solarframework.db.api.dto.Row;
 import org.solarframework.db.api.dto.TableStats;
+import org.solarframework.db.spring.entity.DBInstanceService;
+import org.solarframework.db.spring.entity.EntityIdentity;
+import org.solarframework.db.spring.transaction.DatabaseUtils;
+import org.solarframework.db.spring.transaction.JpaSourceRegistrar;
+import org.solarframework.db.spring.transaction.TransactionResolver;
+import org.solarframework.db.spring.transaction.TransactionalAccess;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
@@ -45,7 +52,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.*;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -59,20 +70,20 @@ import static org.solarframework.db.api.IEntityInfo.sortByDependency;
 import static org.solarframework.db.spring.DatabaseConfig.defaultConnectionString;
 import static org.solarframework.db.spring.DatabaseObject.getTableName;
 import static org.solarframework.db.spring.DatabaseRegistry.SolarDBManager;
-import static org.solarframework.db.spring.DatabaseUtils.inTransaction;
-import static org.solarframework.db.spring.DatabaseUtils.withEm;
-import static org.solarframework.db.spring.QueryTranslation.QueryCurrentDatabase;
-import static org.solarframework.db.spring.QueryTranslation.QueryDatabaseStats;
+import static org.solarframework.db.spring.hibernate.QueryTranslation.QueryCurrentDatabase;
+import static org.solarframework.db.spring.hibernate.QueryTranslation.QueryDatabaseStats;
+import static org.solarframework.db.spring.transaction.DatabaseUtils.inTransaction;
+import static org.solarframework.db.spring.transaction.DatabaseUtils.withEm;
 
 /**
  * One data source: one connection string, one Hikari pool, one SessionFactory, and the entities registered against it.
  * <p>Not a Spring bean. Under {@link DatabaseConfig} the default source gets its {@code @Value} fields injected from
  * {@code spring.datasource.*}; every other source - and every source of an application with no context at all - is
- * configured through the setters instead, which is what {@code DatabaseManager#makeNewSource} and {@code DataSourceFile}
- * already do.
+ * configured through the setters instead, which is what {@code DatabaseManager#makeNewSource} and reading a source's
+ * file already do.
  */
 @SuppressWarnings("all")
-public class DatabaseService implements IDatabaseService {
+public class DatabaseService implements IDatabaseService, JSONItem<DatabaseService> {
     private static Logger log = LoggerFactory.getLogger(DatabaseService.class);
 
     @JsonIgnore
@@ -89,8 +100,9 @@ public class DatabaseService implements IDatabaseService {
     private transient Metadata metadata;
     @JsonIgnore
     private transient volatile SessionFactory sessionFactory;
+    /** Public only for JpaSourceRegistrar and TransactionResolver, which set it and read it without building it. */
     @JsonIgnore
-    transient JpaSourceRegistrar.JpaSourceBeans jpaBeans;
+    public transient JpaSourceRegistrar.JpaSourceBeans jpaBeans;
 
     private transient Long ping;
     private transient String pingError;
@@ -848,7 +860,7 @@ public class DatabaseService implements IDatabaseService {
         if (value instanceof byte[]) return (T) value;
         if (value instanceof Byte[]) return (T) value;
         // A BLOB column read outside the entity mapping (refetchAttribute, doQueryValue) comes back as a driver Blob handle on H2 - materialize it, the caller asked for bytes.
-        if (value instanceof java.sql.Blob b) try { return (T) b.getBinaryStream().readAllBytes(); } catch (Exception e) { return null; }
+        if (value instanceof Blob b) try { return (T) b.getBinaryStream().readAllBytes(); } catch (Exception e) { return null; }
         if (value instanceof Boolean b) {
             if (targetType == Boolean.class) return (T) b;
             if (Number.class.isAssignableFrom(targetType)) {
@@ -867,15 +879,15 @@ public class DatabaseService implements IDatabaseService {
         }
         if (targetType == String.class) return (T) value.toString();
         if (targetType == Boolean.class && value instanceof String s) return (T) Boolean.valueOf(s);
-        java.time.Instant moment = switch (value) { // a date column read outside the entity mapping; without this an Instant field (CreatedAt) silently stayed null
+        Instant moment = switch (value) { // a date column read outside the entity mapping; without this an Instant field (CreatedAt) silently stayed null
             case Timestamp t -> t.toInstant();
-            case java.time.OffsetDateTime o -> o.toInstant();
-            case java.time.ZonedDateTime z -> z.toInstant();
-            case java.time.LocalDateTime l -> l.atZone(java.time.ZoneId.systemDefault()).toInstant();
+            case OffsetDateTime o -> o.toInstant();
+            case ZonedDateTime z -> z.toInstant();
+            case LocalDateTime l -> l.atZone(ZoneId.systemDefault()).toInstant();
             default -> null;
         };
-        if (moment != null && targetType == java.time.Instant.class) return (T) moment;
-        if (moment != null && targetType == java.time.LocalDateTime.class) return (T) java.time.LocalDateTime.ofInstant(moment, java.time.ZoneId.systemDefault());
+        if (moment != null && targetType == Instant.class) return (T) moment;
+        if (moment != null && targetType == LocalDateTime.class) return (T) LocalDateTime.ofInstant(moment, ZoneId.systemDefault());
         try {
             return (T) targetType.cast(value);
         } catch (ClassCastException e) {
@@ -981,15 +993,24 @@ public class DatabaseService implements IDatabaseService {
     }
 
     public synchronized TableStats getTableStats(String name) {
-        return getCachedOrCompute("DBData", "TABLE-" + name, () -> {
-            TableStats stats = new TableStats();
+        boolean onePass = getDatabaseType() == DatabaseType.MARIADB || getDatabaseType() == DatabaseType.MYSQL;
+        TableStats read = onePass ? getAllTableStats().get(name.toLowerCase()) : null; // a view, or a table made since that pass, is read on its own below
+        return read != null ? read : getCachedOrCompute("DBData", "TABLE-" + name, () -> readTableStats(name));
+    }
+    private TableStats newTableStats(String name) {
+        TableStats stats = new TableStats();
+        stats.sourceName = getName();
+        stats.sourceType = getDatabaseType();
+        stats.schemaName = getSchema();
+        stats.tableName = name.toLowerCase();
+        return stats;
+    }
+    /** One table asked of the driver: five statements, which is nothing on a local file and over a second on a remote server. */
+    public TableStats readTableStats(String name) {
+            TableStats stats = newTableStats(name);
             withEm(this, em -> {
                 Session session = em.unwrap(Session.class);
                 session.doWork(con -> {
-                    stats.sourceName = getName();
-                    stats.sourceType = getDatabaseType();
-                    stats.schemaName = getSchema();
-                    stats.tableName = name.toLowerCase();
                     DatabaseMetaData metaData = con.getMetaData();
 
                     // Get primary keys
@@ -1026,29 +1047,7 @@ public class DatabaseService implements IDatabaseService {
 
                     // Get column details
                     try (ResultSet columns = metaData.getColumns(con.getCatalog(), null, stats.tableName, null)) {
-                        while (columns.next()) {
-                            String columnName = columns.getString("COLUMN_NAME").toLowerCase();
-                            TableStats.Column detail = new TableStats.Column();
-                            detail.name = columnName;
-                            detail.type = columns.getString("TYPE_NAME");
-                            detail.dataType = columns.getInt("DATA_TYPE");
-                            detail.ordinalPosition = columns.getInt("ORDINAL_POSITION");
-                            detail.size = columns.getInt("COLUMN_SIZE");
-                            detail.decimalDigits = columns.getInt("DECIMAL_DIGITS");
-                            detail.nullable = columns.getInt("NULLABLE") == 1;
-                            detail.isAutoIncrement = "YES".equals(columns.getString("IS_AUTOINCREMENT"));
-                            detail.isGenerated = "YES".equals(columns.getString("IS_GENERATEDCOLUMN"));
-                            detail.isPrimaryKey = primaryKeys.contains(columnName);
-                            detail.isUnique = uniqueColumns.contains(columnName);
-                            detail.defaultValue = columns.getString("COLUMN_DEF");
-                            detail.remarks = columns.getString("REMARKS");
-                            stats.references.stream().filter(r -> r.column.equals(columnName)).findFirst().ifPresent(r -> {
-                                detail.referencesTable = r.table;
-                                detail.referencesColumn = r.referencedColumn;
-                            });
-
-                            stats.columns.add(detail);
-                        }
+                        while (columns.next()) addColumn(stats, columns, primaryKeys, uniqueColumns);
                     }
 
                     try (ResultSet count = con.createStatement().executeQuery("SELECT COUNT(*) FROM " + stats.tableName)) {
@@ -1060,6 +1059,80 @@ public class DatabaseService implements IDatabaseService {
                 return null;
             });
             return stats;
+    }
+    /** The row a driver's getColumns is standing on, added to its table. The table's keys are read before its columns, so each column can say what it is. */
+    private static void addColumn(TableStats stats, ResultSet columns, Set<String> primaryKeys, Set<String> uniqueColumns) throws SQLException {
+        String columnName = columns.getString("COLUMN_NAME").toLowerCase();
+        TableStats.Column detail = new TableStats.Column();
+        detail.name = columnName;
+        detail.type = columns.getString("TYPE_NAME");
+        detail.dataType = columns.getInt("DATA_TYPE");
+        detail.ordinalPosition = columns.getInt("ORDINAL_POSITION");
+        detail.size = columns.getInt("COLUMN_SIZE");
+        detail.decimalDigits = columns.getInt("DECIMAL_DIGITS");
+        detail.nullable = columns.getInt("NULLABLE") == 1;
+        detail.isAutoIncrement = "YES".equals(columns.getString("IS_AUTOINCREMENT"));
+        detail.isGenerated = "YES".equals(columns.getString("IS_GENERATEDCOLUMN"));
+        detail.isPrimaryKey = primaryKeys.contains(columnName);
+        detail.isUnique = uniqueColumns.contains(columnName);
+        detail.defaultValue = columns.getString("COLUMN_DEF");
+        detail.remarks = columns.getString("REMARKS");
+        stats.references.stream().filter(r -> r.column.equals(columnName)).findFirst().ifPresent(r -> {
+            detail.referencesTable = r.table;
+            detail.referencesColumn = r.referencedColumn;
+        });
+        stats.columns.add(detail);
+    }
+    /**
+     * Every table of a MariaDB or MySQL source, read in five statements for the whole schema rather than five per table.
+     * Both answer a schema question from information_schema, so asking table by table only multiplies the round trips:
+     * a remote server took 31 seconds over 27 tables that way. Keyed by the table's name in lower case.
+     */
+    Map<String, TableStats> getAllTableStats() {
+        return getCachedOrCompute("DBData", "TABLES", () -> {
+            Map<String, TableStats> all = new HashMap<>();
+            List<String> tables = getDatabaseStats().getTableNames();
+            for (String table : tables) all.put(table.toLowerCase(), newTableStats(table));
+            Map<String, Set<String>> primaryKeys = new HashMap<>(), uniqueColumns = new HashMap<>();
+            withEm(this, em -> {
+                em.unwrap(Session.class).doWork(con -> {
+                    try (Statement st = con.createStatement()) {
+                        try (ResultSet index = st.executeQuery("SELECT TABLE_NAME, COLUMN_NAME, INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND NON_UNIQUE = 0")) {
+                            while (index.next()) {
+                                String table = index.getString(1).toLowerCase(), column = index.getString(2).toLowerCase();
+                                uniqueColumns.computeIfAbsent(table, t -> new HashSet<>()).add(column);
+                                if ("PRIMARY".equals(index.getString(3))) primaryKeys.computeIfAbsent(table, t -> new HashSet<>()).add(column);
+                            }
+                        }
+                        try (ResultSet keys = st.executeQuery("SELECT TABLE_NAME, CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL")) {
+                            while (keys.next()) {
+                                TableStats stats = all.get(keys.getString(1).toLowerCase());
+                                if (stats == null) continue;
+                                TableStats.Reference reference = new TableStats.Reference();
+                                reference.name = keys.getString(2);
+                                reference.column = keys.getString(3).toLowerCase();
+                                reference.table = keys.getString(4).toLowerCase();
+                                reference.referencedColumn = keys.getString(5).toLowerCase();
+                                stats.references.add(reference);
+                            }
+                        }
+                        try (ResultSet columns = con.getMetaData().getColumns(con.getCatalog(), null, "%", null)) {
+                            while (columns.next()) {
+                                String table = columns.getString("TABLE_NAME").toLowerCase();
+                                TableStats stats = all.get(table); // null for a view, which is not in the list of tables
+                                if (stats != null) addColumn(stats, columns, primaryKeys.getOrDefault(table, Set.of()), uniqueColumns.getOrDefault(table, Set.of()));
+                            }
+                        }
+                        if (tables.isEmpty()) return;
+                        String counts = tables.stream().map(t -> "SELECT " + tables.indexOf(t) + ", COUNT(*) FROM `" + t + "`").collect(Collectors.joining(" UNION ALL ")); // numbered, so no table name is ever read back as text
+                        try (ResultSet count = st.executeQuery(counts)) {
+                            while (count.next()) all.get(tables.get(count.getInt(1)).toLowerCase()).totalRows = count.getLong(2);
+                        }
+                    }
+                });
+                return null;
+            });
+            return all;
         });
     }
 
@@ -1068,7 +1141,6 @@ public class DatabaseService implements IDatabaseService {
             withEm(this, em -> em.createNativeQuery("SELECT 1 FROM " + getTableName(clazz)).setMaxResults(1).getResultList());
             return true;
         } catch (Exception ignored) {
-            ignored.printStackTrace();
             return false;
         }
     }

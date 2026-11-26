@@ -2,13 +2,15 @@ package org.solarframework.db.test.transactional;
 
 import org.junit.jupiter.api.Test;
 import org.solarframework.db.spring.DatabaseService;
-import org.solarframework.db.spring.JpaSourceRegistrar;
+import org.solarframework.db.spring.transaction.JpaSourceRegistrar;
 import org.solarframework.db.test.SolarH2Test;
 import org.solarframework.db.test.obj.Order;
 import org.solarframework.db.test.obj.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,8 +39,8 @@ class CrossDatasourceAtomicityTest {
         TransactionTemplate tx = new TransactionTemplate(defaultSource.getJpaBeans().transactionManager());
         assertThrows(RuntimeException.class, () -> tx.execute(status -> {
             User transactional = new User(901L, "Transactional", "t@example.com");
-            transactional.setCreatedAt(java.time.Instant.now());
-            transactional.setUpdatedAt(java.time.Instant.now());
+            transactional.setCreatedAt(Instant.now());
+            transactional.setUpdatedAt(Instant.now());
             transactional.Upsert(); // goes through the transactional branch - part of this transaction
             new User(902L, "Untransacted", "u@example.com").Upsert(); // no active transaction is bound for a DIFFERENT, unregistered logical write path in the static sense - still commits on its own
             throw new RuntimeException("force rollback");

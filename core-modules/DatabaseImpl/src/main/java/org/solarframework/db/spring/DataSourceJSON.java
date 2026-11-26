@@ -9,10 +9,10 @@ import java.util.List;
 
 
 /** Database sources as stored in `config/data/database.json`. */
-class DataSourceFile extends JSONItem<DataSourceFile> {
+class DataSourceJSON implements JSONItem<DataSourceJSON> {
     private final List<DatabaseService> sources = new ArrayList<>();
 
-    public DataSourceFile(IDatabaseManager manager) {
+    public DataSourceJSON(IDatabaseManager manager) {
         for (IDatabaseService ds : manager.getSources()) sources.add((DatabaseService) ds);
     }
 

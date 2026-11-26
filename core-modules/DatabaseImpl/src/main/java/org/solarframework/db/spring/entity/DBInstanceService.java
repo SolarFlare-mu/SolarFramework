@@ -1,4 +1,4 @@
-package org.solarframework.db.spring;
+package org.solarframework.db.spring.entity;
 
 import jakarta.persistence.*;
 import org.hibernate.proxy.HibernateProxy;
@@ -7,6 +7,11 @@ import org.solarframework.db.api.DatabaseType;
 import org.solarframework.db.api.IDBObjectService;
 import org.solarframework.db.api.IDatabaseService;
 import org.solarframework.db.api.Lazy;
+import org.solarframework.db.spring.DatabaseManager;
+import org.solarframework.db.spring.DatabaseObject;
+import org.solarframework.db.spring.DatabaseService;
+import org.solarframework.db.spring.transaction.TransactionResolver;
+import org.solarframework.db.spring.transaction.TransactionalAccess;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -30,6 +35,15 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
     protected static final Map<String, List<Field>> LazyFields = new ConcurrentHashMap<>();
     protected static final Map<String, List<Field>> ToOneFields = new ConcurrentHashMap<>();
     protected static final Map<String, List<Field>> OneToManyFields = new ConcurrentHashMap<>();
+
+    /** All keyed by class name: after an in-process restart the name is the same but the Field belongs to a class that is gone. */
+    public static void clearFieldCaches() {
+        IdFields.clear();
+        CachedFields.clear();
+        LazyFields.clear();
+        ToOneFields.clear();
+        OneToManyFields.clear();
+    }
 
     protected transient DatabaseObject<T> dbObject;
     protected transient IDatabaseService dbService;
@@ -84,7 +98,7 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
     }
 
     /** IdFields is only filled when an instance of a class exists; abstract @Entity roots (Tournament, Match...) never get an entry, so reads keyed on them must fall back to reflection. Not cached, to avoid seeding the map with an unfiltered set the constructor would then keep. */
-    static Set<Field> idFieldsOf(Class<?> clazz) {
+    public static Set<Field> idFieldsOf(Class<?> clazz) {
         Set<Field> known = IdFields.get(clazz.getName());
         return known != null ? known : getSerializableFieldsOfClassFamily(clazz).stream().filter(f -> f.isAnnotationPresent(Id.class)).collect(Collectors.toSet());
     }
@@ -94,7 +108,7 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
      * {@code byte[]} sentinel, so no other type can tell "never fetched" from "fetched and NULL" and any
      * other type must keep being read and written whole.
      */
-    static List<Field> lazyFieldsOf(Class<?> clazz) {
+    public static List<Field> lazyFieldsOf(Class<?> clazz) {
         return LazyFields.computeIfAbsent(clazz.getName(), _ -> getAllFieldsOfClassFamily(clazz).stream().filter(DBInstanceService::isLazy).toList());
     }
     static boolean isLazy(Field f) {
@@ -105,7 +119,7 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
         return isLazy(f) && Lazy.unloaded((byte[]) getFieldValue(f, obj));
     }
     /** Drops the blobs out of an entity a read carried without them, so the getters fetch instead of reporting NULL. */
-    static void markUnloaded(Object obj) {
+    public static void markUnloaded(Object obj) {
         for (Field f : lazyFieldsOf(obj.getClass())) setFieldValue(f, obj, Lazy.UNLOADED);
     }
 
@@ -127,7 +141,7 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
      * nothing has read yet stays a deferred proxy, exactly as {@code FetchType.LAZY} asked for; a row read
      * anywhere else already comes back as that same object instead of a second, disconnected one.
      */
-    static void canonicalizeToOneAssociations(DatabaseService service, Object entity) {
+    public static void canonicalizeToOneAssociations(DatabaseService service, Object entity) {
         for (Field f : toOneFieldsOf(entity.getClass())) {
             Object value = getFieldValue(f, entity);
             if (value == null) continue;
@@ -168,7 +182,7 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
      * own explicit per-object .Upsert()/.Update()/.Delete() calls are unaffected and remain how writes here
      * actually happen.
      */
-    static void replaceInverseCollections(DatabaseService source, Object entity) {
+    public static void replaceInverseCollections(DatabaseService source, Object entity) {
         for (Field f : oneToManyFieldsOf(entity.getClass())) {
             OneToMany o2m = f.getAnnotation(OneToMany.class);
             Class<?> elementType = getGenericOf(f, 0);
@@ -256,7 +270,6 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
             String sql = getType().Upsert(tableName, insertArgMgr.columns(), insertArgMgr.questionMarks(), insertArgMgr.duplicateKeyUpdateClause(), conflictCols == null || conflictCols.isEmpty() ? null : conflictCols.stream().collect(Collectors.joining(", ")));
             return dbService.doUpdate(entityClass, sql, insertArgMgr.currentValuesList());
         } catch (Exception e) {
-            e.printStackTrace();
             throw new RuntimeException("Failed to upsert object", e);
         }
     }
@@ -298,7 +311,7 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
             String sql = "UPDATE " + tableName + " SET " + setClause + " WHERE " + whereClause;
             return dbService.doUpdate(entityClass, sql, finalValues.toArray());
         } catch (Exception e) {
-            throw new RuntimeException("No ID field found in " + tableName + ".");
+            throw new RuntimeException("Could not write to " + tableName + ".", e);
         }
     }
     @Override
@@ -318,7 +331,7 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
             String sql = "UPDATE " + tableName + " SET " + setClause + " WHERE " + whereClause;
             return dbService.doUpdate(entityClass, sql, finalValues.toArray());
         } catch (Exception e) {
-            throw new RuntimeException("No ID field found in " + tableName + ".");
+            throw new RuntimeException("Could not write to " + tableName + ".", e);
         }
     }
 
@@ -345,8 +358,7 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
             String sql = "UPDATE " + tableName + " SET " + setClause + " WHERE " + whereClause;
             return dbService.doUpdate(entityClass, sql, finalValues.toArray());
         } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException("No ID field found in " + tableName + ".");
+            throw new RuntimeException("Could not write to " + tableName + ".", e);
         }
     }
     @Override
@@ -372,7 +384,7 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
             String sql = "UPDATE " + tableName + " SET " + setClause + " WHERE " + whereClause;
             return dbService.doUpdate(entityClass, sql, finalValues.toArray());
         } catch (Exception e) {
-            throw new RuntimeException("No ID field found in " + tableName + ".");
+            throw new RuntimeException("Could not write to " + tableName + ".", e);
         }
     }
 
@@ -390,7 +402,7 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
             String sql = "DELETE FROM " + tableName + " WHERE " + idFields().stream().map(f -> getColumnName(f) + " = ?").collect(Collectors.joining(" AND "));
             return dbService.doUpdate(entityClass, sql, whereValues.toArray());
         } catch (Exception e) {
-            throw new RuntimeException("No ID field found in " + tableName + ".");
+            throw new RuntimeException("Could not write to " + tableName + ".", e);
         }
     }
 
@@ -412,8 +424,8 @@ public class DBInstanceService<T> implements IDBObjectService<T> {
     }
 
 
-    protected record InsertArgumentManager(String columns, String questionMarks, String duplicateKeyUpdateClause, Object[] currentValuesList) {}
-    protected InsertArgumentManager makeInsertManager(boolean update, boolean includeNullFields) {
+    public record InsertArgumentManager(String columns, String questionMarks, String duplicateKeyUpdateClause, Object[] currentValuesList) {}
+    public InsertArgumentManager makeInsertManager(boolean update, boolean includeNullFields) {
         remember(); // the one point every insert/upsert path goes through, batches included - and before the read of a RETURNING *, so it refreshes this object instead of building a second one
         // A batch shares one column list across rows, which cannot say "leave this row's blob alone" - so it never carries one. Single writes carry the blobs this object actually loaded.
         Set<Field> writable = cachedFields().stream().filter(f -> includeNullFields ? !isLazy(f) : !unloaded(f, dbObject)).collect(Collectors.toSet());

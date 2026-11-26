@@ -8,11 +8,12 @@ import org.solarframework.db.spring.DatabaseObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static org.solarframework.db.spring.DatabaseRegistry.SolarDBManager;
 
 /**
- * Not abstract, though {@link org.solarframework.db.spring.EntityInfo} is the only real subclass and its one
+ * Not abstract, though {@link org.solarframework.db.spring.entity.EntityInfo} is the only real subclass and its one
  * addition ({@code entityClass}) is {@code @JsonIgnore}: every field a saved data source file needs is already
  * declared here. Gson 2.14 refuses to instantiate an abstract class at all when deserialising {@code List<IEntityInfo>}
  * - unlike {@link FieldInfo}/{@link Relation}, which have no no-arg constructor either but are concrete, so Gson's
@@ -65,7 +66,7 @@ public class IEntityInfo {
     }
 
     public Set<String> getBinaryColumns() {
-        return fields.stream().filter(FieldInfo::isBinary).map(FieldInfo::getColumnName).collect(java.util.stream.Collectors.toSet());
+        return fields.stream().filter(FieldInfo::isBinary).map(FieldInfo::getColumnName).collect(Collectors.toSet());
     }
     public Relation getRelationOf(FieldInfo field) {
         return field.getRelationProperty().isBlank() ? null : relations.stream().filter(r -> r.getVariableName().equals(field.getRelationProperty())).findFirst().orElse(null);
@@ -76,7 +77,7 @@ public class IEntityInfo {
     public String getSchemaMismatch() {
         TableStats schema = getTableStats();
         List<String> existing = schema.getColumnNames();
-        Set<String> declared = fields.stream().map(FieldInfo::getColumnName).collect(java.util.stream.Collectors.toSet());
+        Set<String> declared = fields.stream().map(FieldInfo::getColumnName).collect(Collectors.toSet());
         List<String> missing = declared.stream().filter(c -> !existing.contains(c)).sorted().toList();
         List<String> extra = existing.stream().filter(c -> !declared.contains(c)).sorted().toList();
         StringBuilder summary = new StringBuilder();
@@ -92,7 +93,7 @@ public class IEntityInfo {
         return summary.isEmpty() ? "column set and lengths match; the type itself differs - compare each column's declared length here against its storage type on the Database Manager's Entities tab" : summary.toString();
     }
 
-    /** Every live entity is an {@link org.solarframework.db.spring.EntityInfo} overriding both of these; a bare {@code IEntityInfo} is what deserialising a data source file produces, kept only long enough to be matched by {@link #getClassName()} against a loaded class - asking it for anything more is a caller mistake. */
+    /** Every live entity is an {@link org.solarframework.db.spring.entity.EntityInfo} overriding both of these; a bare {@code IEntityInfo} is what deserialising a data source file produces, kept only long enough to be matched by {@link #getClassName()} against a loaded class - asking it for anything more is a caller mistake. */
     public Class<?> getEntityClass() { throw new UnsupportedOperationException("'" + className + "' has no loaded class behind it: read from a file, never adopted by a live entity."); }
     public TableStats getTableStats() { throw new UnsupportedOperationException("'" + className + "' has no loaded class behind it: read from a file, never adopted by a live entity."); }
 

@@ -4,11 +4,12 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.junit.jupiter.api.Test;
 import org.solarframework.db.api.IEntityInfo;
 import org.solarframework.db.api.dto.TableStats;
-import org.solarframework.db.spring.EntityInfo;
+import org.solarframework.db.spring.entity.EntityInfo;
 import org.solarframework.db.test.obj.Order;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.sql.Types;
 import java.util.List;
 import java.util.Set;
 
@@ -104,7 +105,7 @@ class EntityInfoTest {
     @Test
     void aTemporalColumnIsRecognisedEvenWhenItsTypeCarriesAPrecision() {
         TableStats.Column withPrecision = detail("DATETIME(3)", 0, 0);
-        withPrecision.dataType = java.sql.Types.TIMESTAMP;
+        withPrecision.dataType = Types.TIMESTAMP;
         assertTrue(withPrecision.isTemporal(), "the name alone would miss this one; the Types code does not");
         assertTrue(detail("timestamp", 0, 0).isTemporal(), "a detail built by hand carries no Types code, so the name still has to answer");
         assertFalse(detail("varchar", 255, 0).isTemporal());

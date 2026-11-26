@@ -1,7 +1,8 @@
-package org.solarframework.db.spring;
+package org.solarframework.db.spring.transaction;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import org.solarframework.db.spring.DatabaseService;
 import org.springframework.orm.jpa.SharedEntityManagerCreator;
 
 import java.util.List;

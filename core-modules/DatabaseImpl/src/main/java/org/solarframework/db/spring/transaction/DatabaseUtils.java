@@ -1,4 +1,4 @@
-package org.solarframework.db.spring;
+package org.solarframework.db.spring.transaction;
 
 import io.github.classgraph.ClassGraph;
 import io.github.classgraph.ClassInfo;
@@ -6,7 +6,11 @@ import io.github.classgraph.ScanResult;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityManager;
 import org.hibernate.annotations.View;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.solarframework.core.util.ClassUtils;
+import org.solarframework.db.spring.DatabaseObject;
+import org.solarframework.db.spring.DatabaseService;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,16 +20,17 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class DatabaseUtils {
+    private static final Logger log = LoggerFactory.getLogger(DatabaseUtils.class);
 
     /** Runs read-only work with a short-lived EntityManager bound to THIS service's data source. */
-    protected static <R> R withEm(DatabaseService session, Function<EntityManager, R> work) {
+    public static <R> R withEm(DatabaseService session, Function<EntityManager, R> work) {
         try (EntityManager em = session.getSessionFactory().createEntityManager()) {
             return work.apply(em);
         }
     }
 
     /** Runs write work inside an explicit transaction on THIS service's data source. */
-    protected static <R> R inTransaction(DatabaseService session, Function<EntityManager, R> work) {
+    public static <R> R inTransaction(DatabaseService session, Function<EntityManager, R> work) {
         try (EntityManager em = session.getSessionFactory().createEntityManager()) {
             em.getTransaction().begin();
             try {
@@ -42,7 +47,7 @@ public class DatabaseUtils {
 
 
 
-    protected static class SQLCleaner {
+    public static class SQLCleaner {
         public String newSQL;
         public Object[] newParams;
 
@@ -130,7 +135,7 @@ public class DatabaseUtils {
             }
             consumer.accept(L);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Could not scan the entity classes.", e);
         }
     }
 
@@ -144,7 +149,7 @@ public class DatabaseUtils {
             }
             consumer.accept(L);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Could not scan the view classes.", e);
         }
     }
 }

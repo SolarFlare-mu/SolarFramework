@@ -1,5 +1,7 @@
 package org.solarframework.db.spring;
 
+import org.solarframework.db.spring.entity.DBInstanceService;
+import org.solarframework.db.spring.entity.EntityIdentity;
 import org.springframework.test.context.TestContext;
 import org.springframework.test.context.support.AbstractTestExecutionListener;
 
@@ -25,11 +27,7 @@ public class SolarRegistryListener extends AbstractTestExecutionListener {
         DatabaseObject.TableNames.clear();
         DatabaseObject.serviceCache.clear();
         DatabaseObject.entityServiceCache.clear();
-        DBInstanceService.IdFields.clear();
-        DBInstanceService.CachedFields.clear();
-        DBInstanceService.LazyFields.clear();
-        DBInstanceService.ToOneFields.clear();
-        DBInstanceService.OneToManyFields.clear();
+        DBInstanceService.clearFieldCaches();
         DatabaseService.clearLazySelects();
         EntityIdentity.clear();
 

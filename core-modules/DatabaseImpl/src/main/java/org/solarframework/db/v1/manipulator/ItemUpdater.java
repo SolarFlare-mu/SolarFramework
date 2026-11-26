@@ -6,6 +6,7 @@ import org.solarframework.db.v1.QueryParameter;
 import org.solarframework.db.v1.TableRow;
 
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -118,7 +119,7 @@ public class ItemUpdater {
         if (!sets.isEmpty()) {
             for (int i = 0; i < sets.size(); i++) {
                 if (sets.get(i) instanceof LocalDate LD) {
-                    stmt.setObject(i + 1, java.sql.Date.valueOf(LD));
+                    stmt.setObject(i + 1, Date.valueOf(LD));
                 } else {
                     stmt.setObject(i + 1, sets.get(i));
                 }
@@ -127,7 +128,7 @@ public class ItemUpdater {
         if (!wheres.isEmpty()) {
             for (int i = 0; i < wheres.size(); i++) {
                 if (wheres.get(i) instanceof LocalDate LD) {
-                    stmt.setObject(sets.size() + i + 1, java.sql.Date.valueOf(LD));
+                    stmt.setObject(sets.size() + i + 1, Date.valueOf(LD));
                 } else {
                     stmt.setObject(sets.size() + i + 1, wheres.get(i));
                 }

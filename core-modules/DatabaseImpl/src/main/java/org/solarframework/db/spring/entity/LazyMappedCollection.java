@@ -1,4 +1,4 @@
-package org.solarframework.db.spring;
+package org.solarframework.db.spring.entity;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;

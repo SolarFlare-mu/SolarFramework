@@ -1,5 +1,6 @@
-package org.solarframework.db.spring;
+package org.solarframework.db.spring.transaction;
 
+import org.solarframework.db.spring.DatabaseService;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**

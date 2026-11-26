@@ -140,7 +140,7 @@ public class DatabaseObject<T> {
      * far faster than the clock it would otherwise take its identity from.
      */
     public static synchronized long nextId() {
-        return lastId = Math.max(java.time.Instant.now().toEpochMilli(), lastId + 1);
+        return lastId = Math.max(Instant.now().toEpochMilli(), lastId + 1);
     }
 
 
@@ -232,7 +232,7 @@ public class DatabaseObject<T> {
         protected RECORD_OBJ() {}
     }
     @MappedSuperclass
-    public static class ID_OBJ<IDTYPE, T> extends DatabaseObject<T> implements org.solarframework.db.api.Identified<IDTYPE> {
+    public static class ID_OBJ<IDTYPE, T> extends DatabaseObject<T> implements Identified<IDTYPE> {
         @Id
         @Column(name = "ID", comment = "Unique identifier of the record.")
         public IDTYPE ID;
