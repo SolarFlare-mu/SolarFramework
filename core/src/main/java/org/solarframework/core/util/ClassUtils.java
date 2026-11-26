@@ -9,6 +9,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +51,7 @@ public class ClassUtils {
         if (Arrays.stream(urls).noneMatch(x -> x.toString().contains("nested:"))) return cl;
         return new URLClassLoader(Arrays.stream(urls).map(ClassUtils::unnest).toArray(URL[]::new), cl);
     }
-    public static ClassLoader[] scannable(java.util.Collection<ClassLoader> cls) {
+    public static ClassLoader[] scannable(Collection<ClassLoader> cls) {
         return cls.stream().map(ClassUtils::scannable).toArray(ClassLoader[]::new);
     }
     private static URL unnest(URL u) {

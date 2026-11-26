@@ -3,6 +3,8 @@ package org.solarframework.discord.utils;
 import net.dv8tion.jda.api.interactions.InteractionHook;
 import org.junit.jupiter.api.Test;
 
+import java.util.function.Predicate;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -53,7 +55,7 @@ class MiscUtilsTest {
         assertReplies(H -> MiscUtils.isInviteLinkValid(H, "nope"));
     }
 
-    private void assertReplies(java.util.function.Predicate<InteractionHook> validator) {
+    private void assertReplies(Predicate<InteractionHook> validator) {
         InteractionHook H = hook();
         assertFalse(validator.test(H));
         verify(H).editOriginal(anyString());

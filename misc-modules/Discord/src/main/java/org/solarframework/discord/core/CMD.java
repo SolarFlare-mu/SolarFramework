@@ -24,6 +24,7 @@ import net.dv8tion.jda.api.interactions.Interaction;
 import net.dv8tion.jda.api.interactions.InteractionHook;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import net.dv8tion.jda.api.modals.Modal;
+import org.solarframework.discord.lang.L10N;
 import org.solarframework.discord.obj.Discord_GuildInfo;
 import org.solarframework.discord.utils.Pager;
 
@@ -42,10 +43,10 @@ public class CMD {
     protected Discord_GuildInfo GI;
 
     protected String TL(String key, Object... var) {
-        return org.solarframework.discord.lang.L10N.TL(IT, key, var);
+        return L10N.TL(IT, key, var);
     }
     protected String TLG(String key, Object... var) {
-        return org.solarframework.discord.lang.L10N.TLG(currentGuild(), key, var);
+        return L10N.TLG(currentGuild(), key, var);
     }
 
     public Discord_GuildInfo currentGuild() {

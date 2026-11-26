@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.solarframework.db.api.Lazy;
@@ -149,9 +150,9 @@ public class Participant extends DatabaseObject.ID_RECORD_OBJ<Long, Participant>
 
     // ---- cumulative record across the whole tournament, derived from decided matches -------------
 
-    private java.util.stream.Stream<Match> decidedMatches() {
+    private Stream<Match> decidedMatches() {
         Tournament t = getTournament();
-        return t == null ? java.util.stream.Stream.empty() : t.getMatches().stream().filter(m -> m.getState().isDecided() && m.hasParticipant(ID));
+        return t == null ? Stream.empty() : t.getMatches().stream().filter(m -> m.getState().isDecided() && m.hasParticipant(ID));
     }
 
     public int getMatchesWon() { return (int) decidedMatches().filter(m -> m.isWinner(ID)).count(); }

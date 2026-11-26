@@ -2,10 +2,15 @@ package org.solarframework.core.util;
 
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Base64;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -104,12 +109,12 @@ class ConvertersTest {
     void parseReadsEveryNumericAndTextualType() {
         assertEquals(42, Converters.parse(int.class, "42"));
         assertEquals(42L, Converters.parse(Long.class, " 42 "));
-        assertEquals(new java.math.BigDecimal("1.50"), Converters.parse(java.math.BigDecimal.class, "1.50"));
+        assertEquals(new BigDecimal("1.50"), Converters.parse(BigDecimal.class, "1.50"));
         assertEquals('x', Converters.parse(char.class, "x"));
         assertEquals("  kept  ", Converters.parse(String.class, "  kept  "));
         assertEquals(Colour.BLUE, Converters.parse(Colour.class, "BLUE"));
-        assertEquals(java.util.UUID.fromString("0-0-0-0-1"), Converters.parse(java.util.UUID.class, "0-0-0-0-1"));
-        assertArrayEquals(new byte[]{1, 2}, (byte[]) Converters.parse(byte[].class, java.util.Base64.getEncoder().encodeToString(new byte[]{1, 2})));
+        assertEquals(UUID.fromString("0-0-0-0-1"), Converters.parse(UUID.class, "0-0-0-0-1"));
+        assertArrayEquals(new byte[]{1, 2}, (byte[]) Converters.parse(byte[].class, Base64.getEncoder().encodeToString(new byte[]{1, 2})));
     }
 
     @Test
@@ -125,13 +130,13 @@ class ConvertersTest {
         assertEquals(LocalDateTime.of(2026, 8, 20, 10, 15), Converters.parse(LocalDateTime.class, "2026-08-20T10:15"));
         assertEquals(LocalDateTime.of(2026, 8, 20, 10, 15, 30), Converters.parse(LocalDateTime.class, "2026-08-20 10:15:30"));
         assertEquals(LocalDateTime.of(2026, 8, 20, 0, 0), Converters.parse(LocalDateTime.class, "2026-08-20"));
-        assertEquals(java.time.LocalTime.of(10, 15), Converters.parse(java.time.LocalTime.class, "10:15"));
+        assertEquals(LocalTime.of(10, 15), Converters.parse(LocalTime.class, "10:15"));
     }
 
     @Test
     void parseReadsAnInstantInTheProgramZoneUnlessTheTextCarriesOne() {
-        assertEquals(LocalDateTime.of(2026, 8, 20, 10, 15).atZone(ZoneId.systemDefault()).toInstant(), Converters.parse(java.time.Instant.class, "2026-08-20T10:15"));
-        assertEquals(java.time.Instant.parse("2026-08-20T10:15:30Z"), Converters.parse(java.time.Instant.class, "2026-08-20T10:15:30Z"));
+        assertEquals(LocalDateTime.of(2026, 8, 20, 10, 15).atZone(ZoneId.systemDefault()).toInstant(), Converters.parse(Instant.class, "2026-08-20T10:15"));
+        assertEquals(Instant.parse("2026-08-20T10:15:30Z"), Converters.parse(Instant.class, "2026-08-20T10:15:30Z"));
     }
 
     @Test

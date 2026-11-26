@@ -8,6 +8,7 @@ import org.solarframework.db.spring.DatabaseObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static org.solarframework.db.spring.DatabaseRegistry.DefaultDBService;
@@ -147,7 +148,7 @@ public class Discord_Profile extends DatabaseObject.ID_OBJ<Long, Discord_Profile
     public void setVariable(String name, Object value) {
         List<Discord_ProfileVariable> L = getVariables();
         String v = value != null ? value.toString() : null;
-        if (L.stream().anyMatch(V -> V.getName().equalsIgnoreCase(name) && java.util.Objects.equals(V.getValue(), v))) return;
+        if (L.stream().anyMatch(V -> V.getName().equalsIgnoreCase(name) && Objects.equals(V.getValue(), v))) return;
         L.removeIf(V -> V.getName().equalsIgnoreCase(name));
         L.add(new Discord_ProfileVariable(getID(), name, v));
     }

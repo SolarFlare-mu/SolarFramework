@@ -3,6 +3,9 @@ package org.solarframework.core.util;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.lang.reflect.Parameter;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -33,8 +36,8 @@ class PluginJarBuilderTest {
     void keepsParameterNamesSoAReflectionBuiltDescriptionIsNotArg0() throws Exception {
         Path jar = folder.resolve("named.jar");
         PluginJarBuilder.build(jar, "named", "1.0.0", null, System.getProperty("java.class.path"), List.of(new PluginJarBuilder.Source("demo.Named", "package demo; public class Named { public String find(String table, String text) { return table + text; } }")));
-        try (java.net.URLClassLoader loader = new java.net.URLClassLoader(new java.net.URL[]{jar.toUri().toURL()}, getClass().getClassLoader())) {
-            java.lang.reflect.Parameter[] parameters = Class.forName("demo.Named", true, loader).getMethod("find", String.class, String.class).getParameters();
+        try (URLClassLoader loader = new URLClassLoader(new URL[]{jar.toUri().toURL()}, getClass().getClassLoader())) {
+            Parameter[] parameters = Class.forName("demo.Named", true, loader).getMethod("find", String.class, String.class).getParameters();
             assertEquals("table", parameters[0].getName());
             assertEquals("text", parameters[1].getName());
         }

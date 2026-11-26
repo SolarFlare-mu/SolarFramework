@@ -15,6 +15,7 @@ import org.solarframework.tournament.obj.Standing;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Round robin, optionally split into several groups. Fixtures come from the circle method: fix the
@@ -116,7 +117,7 @@ public class GroupEngine extends AbstractPhaseEngine {
         }
         List<Standing> qualified = picked.size() > total ? picked.subList(0, total) : picked;
         for (Standing s : ranked) { s.setQualified(qualified.contains(s)); s.setEliminated(!qualified.contains(s)); }
-        return qualified.stream().map(Standing::getParticipant).flatMap(java.util.Optional::stream).toList();
+        return qualified.stream().map(Standing::getParticipant).flatMap(Optional::stream).toList();
     }
 
     /** Compares equally placed entrants from different groups - best record goes through highest. */

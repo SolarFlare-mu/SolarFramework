@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -171,7 +172,7 @@ public class StringUtils {
     }
     /** Lower-case for a name set inside a sentence, keeping an abbreviation: "CSG receipts" stays, "Medical report" -> "medical report". */
     public static String lowerKeepingAcronyms(String str) {
-        return str == null ? null : java.util.regex.Pattern.compile("\\p{L}+").matcher(str).replaceAll(m -> m.group().length() > 1 && m.group().equals(m.group().toUpperCase()) ? m.group() : m.group().toLowerCase());
+        return str == null ? null : Pattern.compile("\\p{L}+").matcher(str).replaceAll(m -> m.group().length() > 1 && m.group().equals(m.group().toUpperCase()) ? m.group() : m.group().toLowerCase());
     }
     /** Trim for a column that means "not given" by holding null: an empty box on a form must not be stored as an empty string, or every reader has to test for both. */
     public static String trimToNull(String str) {
@@ -180,7 +181,7 @@ public class StringUtils {
 
     /** Lower-case, punctuation collapsed to single dashes and no dash at either end - what an HTML anchor or a URL segment needs from a title. */
     public static String slug(String text) {
-        return text == null ? "" : text.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
+        return text == null ? "" : text.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
     }
 
     /** What follows the last separator, or the whole string when there is none - e.g. the simple name of a.b.C. */

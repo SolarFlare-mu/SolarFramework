@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 
@@ -16,14 +17,14 @@ class TimeUtilsTest {
 
     @org.junit.jupiter.api.Test
     void monthLabelIsShortMonthAndTwoDigitYear() {
-        assertEquals("Aug 26", TimeUtils.monthLabel(java.time.YearMonth.of(2026, 8)));
+        assertEquals("Aug 26", TimeUtils.monthLabel(YearMonth.of(2026, 8)));
     }
     @org.junit.jupiter.api.Test
     void lastMonthsEndsWithTheCurrentMonthOldestFirst() {
         var months = TimeUtils.lastMonths(12);
         assertEquals(12, months.size());
-        assertEquals(java.time.YearMonth.now(), months.get(11));
-        assertEquals(java.time.YearMonth.now().minusMonths(11), months.getFirst());
+        assertEquals(YearMonth.now(), months.get(11));
+        assertEquals(YearMonth.now().minusMonths(11), months.getFirst());
     }
 
     @Test

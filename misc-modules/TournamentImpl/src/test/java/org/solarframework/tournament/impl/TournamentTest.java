@@ -8,6 +8,7 @@ import org.solarframework.tournament.obj.*;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -154,7 +155,7 @@ class TournamentTest {
         assertEquals(PhaseStatus.RUNNING, bracket.getStatus());
         assertEquals(2, bracket.getParticipants().size());
         List<Long> qualified = group.recomputeStandings().stream().filter(Standing::isQualified).map(Standing::getParticipantID).toList();
-        assertEquals(new HashSet<>(qualified), bracket.getParticipants().stream().map(Participant::getID).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(new HashSet<>(qualified), bracket.getParticipants().stream().map(Participant::getID).collect(Collectors.toSet()));
 
         playToCompletion(t);
         assertEquals(TournamentStatus.COMPLETE, t.getStatus());

@@ -2,6 +2,7 @@ package org.solarframework.tournament.api;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 /** Null and case tolerant parsing helpers - enum columns are persisted as their {@code name()} string. */
 public final class TournamentEnums {
@@ -22,6 +23,6 @@ public final class TournamentEnums {
 
     public static <E extends Enum<E>> List<E> split(Class<E> type, String csv) {
         if (csv == null || csv.isBlank()) return List.of();
-        return Arrays.stream(csv.split(",")).map(String::trim).filter(s -> !s.isEmpty()).map(s -> parse(type, s, null)).filter(java.util.Objects::nonNull).toList();
+        return Arrays.stream(csv.split(",")).map(String::trim).filter(s -> !s.isEmpty()).map(s -> parse(type, s, null)).filter(Objects::nonNull).toList();
     }
 }

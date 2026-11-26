@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -444,7 +445,7 @@ public class Tournament extends DatabaseObject.ID_RECORD_OBJ<Long, Tournament> {
      */
     public List<Participant> getPodium() {
         return getParticipants().stream().filter(p -> p.getFinalRank() >= 1 && p.getFinalRank() <= 3)
-                .sorted(java.util.Comparator.comparingInt(Participant::getFinalRank).thenComparingInt(Participant::getSeed)).toList();
+                .sorted(Comparator.comparingInt(Participant::getFinalRank).thenComparingInt(Participant::getSeed)).toList();
     }
 
     public String toString() { return "Tournament[" + ID + " " + name + " " + status + "]"; }
@@ -508,7 +509,7 @@ public class Tournament extends DatabaseObject.ID_RECORD_OBJ<Long, Tournament> {
         // Every row of a run is an ID_RECORD_OBJ, so Delete() only stamps DeletedAt: the aggregate stops being
         // read but its matches, entrants and table stay in the table for good. Hard is what a caller offering
         // "delete it for real" needs - nothing is left to be found by an id lookup afterwards.
-        java.util.function.Consumer<DatabaseObject.RECORD_OBJ<?>> drop = hard ? DatabaseObject.RECORD_OBJ::TrueDelete : DatabaseObject.RECORD_OBJ::Delete;
+        Consumer<DatabaseObject.RECORD_OBJ<?>> drop = hard ? DatabaseObject.RECORD_OBJ::TrueDelete : DatabaseObject.RECORD_OBJ::Delete;
         for (Phase phase : getPhases()) {
             for (Match m : phase.getMatches()) { m.getGames().forEach(drop); drop.accept(m); }
             phase.getStandings().forEach(drop);
