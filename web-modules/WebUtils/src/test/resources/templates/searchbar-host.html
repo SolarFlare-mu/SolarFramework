@@ -1,0 +1,2 @@
+<div th:replace="~{web/searchbar :: searchBar(${bar})}"></div>
+<ul th:id="${bar.id}"><li th:each="c : ${bar.items}" th:text="${c.name()}">Company</li></ul>

@@ -1,0 +1,47 @@
+<!-- A search box and a Filters button over a list the page draws itself. The page puts a SearchBar in its model:
+       <th:block th:replace="~{web/searchbar :: searchBar(${bar})}"></th:block>
+       <div th:id="${bar.id}"><div th:each="item : ${bar.items}">...one row, any markup...</div></div>
+     Every child of the list element is one row, in the order of bar.items; the script hides, shows and reorders them.
+     The Filters button sits right of the search box and opens a window with the sort menu and the filter lines; it is drawn
+     only when the bar has a filterBy field or more than one sort. -->
+<th:block th:fragment="searchBar(bar)">
+<link rel="stylesheet" href="/web/searchbar.css">
+<div class="sf-searchbar" th:data-list="${bar.id}" th:data-input-class="${bar.inputClass}" th:data-select-class="${bar.selectClass}">
+    <div class="sf-sb-field">
+        <label th:for="|${bar.id}-search|" class="sf-sb-label">Search</label>
+        <div class="sf-sb-line">
+            <!-- data-optional: a form script that checks every input of a block skips these -->
+            <input type="search" th:id="|${bar.id}-search|" th:class="${bar.inputClass}" th:placeholder="${bar.placeholder}" autocomplete="off" data-sb-search data-optional>
+            <button type="button" class="sf-sb-open" th:if="${bar.hasWindow()}" data-sb-open title="Filters" aria-label="Filters">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M3 6h18M3 12h18M3 18h18"/>
+                    <circle cx="8" cy="6" r="2.3" fill="var(--sf-sb-bg, #fff)"/><circle cx="16" cy="12" r="2.3" fill="var(--sf-sb-bg, #fff)"/><circle cx="10" cy="18" r="2.3" fill="var(--sf-sb-bg, #fff)"/>
+                </svg>
+                <span class="sf-sb-badge" hidden></span>
+            </button>
+        </div>
+    </div>
+    <span class="sf-sb-count" aria-live="polite"></span>
+    <div class="sf-sb-chips" th:if="${bar.hasWindow()}"></div>
+    <dialog class="sf-sb-window" th:if="${bar.hasWindow()}">
+        <button type="button" class="sf-sb-x" data-sb-done title="Close" aria-label="Close">&times;</button>
+        <section class="sf-sb-part" th:if="${bar.hasFilters()}">
+            <h3 class="sf-sb-sub">Filters</h3>
+            <div class="sf-sb-rules"></div>
+            <button type="button" data-sb-add>Add filter</button>
+        </section>
+        <section class="sf-sb-part" th:if="${bar.hasSort()}">
+            <h3 class="sf-sb-sub">Sort</h3>
+            <div class="sf-sb-sorts"></div>
+            <button type="button" data-sb-add-sort>Add sort</button>
+        </section>
+        <div class="sf-sb-actions">
+            <button type="button" data-sb-clear>Clear all</button>
+            <button type="button" data-sb-done>Done</button>
+        </div>
+    </dialog>
+    <script type="application/json" class="sf-sb-data" th:utext="${bar.json}"></script>
+</div>
+<p class="sf-sb-empty" th:data-for="${bar.id}" th:text="${bar.emptyMessage}" hidden>Nothing matches that search.</p>
+<script src="/web/searchbar.js" defer></script>
+</th:block>

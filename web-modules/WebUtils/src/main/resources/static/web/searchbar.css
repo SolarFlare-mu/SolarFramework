@@ -1,0 +1,35 @@
+/* The search bar's layout only: the controls take the host's own look through the classes it passes to SearchBar.style().
+   A dark host sets --sf-sb-bg and --sf-sb-text for the Filters window. */
+.sf-searchbar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; margin: 0 0 1.25rem; }
+.sf-sb-field { flex: 1 1 16rem; }
+.sf-sb-line { display: flex; gap: 0.5rem; align-items: stretch; }
+.sf-sb-line input { flex: 1 1 auto; min-width: 0; width: 100%; }
+.sf-sb-label { display: block; font-size: 0.8rem; opacity: 0.7; margin-bottom: 0.2rem; }
+.sf-sb-count { font-size: 0.85rem; opacity: 0.7; padding-bottom: 0.6rem; }
+.sf-sb-empty { opacity: 0.7; }
+.sf-sb-empty[hidden] { display: none; }
+
+/* the button right of the search box, and what is filtering the list */
+.sf-sb-open { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0 0.45rem; background: transparent; color: inherit; border: 0; border-radius: 8px; opacity: 0.7; cursor: pointer; }
+.sf-sb-open:hover { opacity: 1; background: rgba(128, 128, 128, 0.15); }
+.sf-sb-badge { position: absolute; top: -0.45rem; right: -0.45rem; min-width: 1.1rem; padding: 0 0.3rem; border-radius: 999px; background: #0d6e8c; color: #fff; font-size: 0.7rem; line-height: 1.1rem; text-align: center; }
+.sf-sb-badge[hidden] { display: none; }
+.sf-sb-chips { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.sf-sb-chips:empty { display: none; }
+.sf-sb-chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.3rem 0.1rem 0.7rem; border: 1px solid currentColor; border-radius: 999px; font-size: 0.82rem; opacity: 0.85; }
+.sf-sb-chip button, .sf-sb-drop { border: 0; background: none; color: inherit; cursor: pointer; font-size: 1.05rem; line-height: 1; padding: 0 0.3rem; }
+
+/* the Filters window */
+.sf-sb-window { width: min(30rem, 94vw); padding: 0.8rem 1rem; border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 10px; background: var(--sf-sb-bg, #fff); color: var(--sf-sb-text, #212529); font-size: 0.85rem; }
+.sf-sb-window::backdrop { background: rgba(0, 0, 0, 0.45); }
+.sf-sb-part { margin-bottom: 0.7rem; }
+.sf-sb-part + .sf-sb-part { padding-top: 0.6rem; border-top: 1px solid rgba(128, 128, 128, 0.3); }
+.sf-sb-sub { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.65; margin: 0 1.6rem 0.4rem 0; }
+.sf-sb-part > button, .sf-sb-actions button { padding: 0.2rem 0.7rem; font-size: 0.85rem; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+.sf-sb-x { position: absolute; top: 0.35rem; right: 0.55rem; border: 0; background: none; color: inherit; font-size: 1.4rem; line-height: 1; opacity: 0.65; cursor: pointer; }
+.sf-sb-x:hover { opacity: 1; }
+.sf-sb-rule, .sf-sb-sortline { display: flex; gap: 0.35rem; align-items: center; margin-bottom: 0.4rem; }
+.sf-sb-sortlabel { flex: 0 0 3.8rem; opacity: 0.75; }
+.sf-sb-window .sf-sb-rule select, .sf-sb-window .sf-sb-rule input, .sf-sb-window .sf-sb-sortline select { flex: 1 1 0; min-width: 0; width: auto; padding: 0.25rem 0.45rem; font-size: 0.85rem; border-radius: 6px; }
+.sf-sb-actions { display: flex; gap: 0.4rem; margin-top: 0.8rem; padding-top: 0.7rem; border-top: 1px solid rgba(128, 128, 128, 0.3); }
+.sf-sb-actions [data-sb-done] { margin-left: auto; background: #0d6e8c; border-color: #0d6e8c; color: #fff; }

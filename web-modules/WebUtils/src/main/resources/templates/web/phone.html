@@ -1,0 +1,22 @@
+<!-- One telephone field: a country menu (flag and dial code) beside the number. The whole international number
+     ("+23057123456") is posted under `name`; the box a reader types in carries `name` as its id, so a label can point at it.
+     region: the country chosen when there is no number yet ('MU'). inputClass: the host's own input class ('form-control'). -->
+<th:block th:fragment="phoneInput(name, value, region, required, inputClass)">
+<link rel="stylesheet" href="/web/phone.css">
+<!-- the country list is read here, not on the <script> below: Thymeleaf refuses T(...) inside a script element -->
+<div class="sf-phone" th:with="r=${T(org.solarframework.web.phone.Phone).regionOf(value, region)},countries=${T(org.solarframework.web.phone.PhoneCountry).json()}" th:data-region="${r}">
+    <button type="button" class="sf-phone-country" aria-haspopup="listbox" aria-expanded="false" title="Choose the country">
+        <img th:src="|/web/flags/${#strings.toLowerCase(r)}.svg|" alt="" width="20" height="15"><span class="sf-phone-dial"></span>
+    </button>
+    <!-- data-optional: a form script that checks every input in a block (MauCareers' step-by-step forms) skips the inner boxes, and the number box when it may be empty -->
+    <input type="tel" th:class="|sf-phone-number ${inputClass}|" th:id="${name}" th:required="${required}" th:attr="data-optional=${required ? null : ''}"
+           inputmode="tel" autocomplete="tel-national" maxlength="20" th:value="${T(org.solarframework.web.phone.Phone).nationalOf(value, region)}">
+    <input type="hidden" th:name="${name}" th:value="${value}" data-optional>
+    <div class="sf-phone-menu" hidden>
+        <input type="search" th:class="|sf-phone-search ${inputClass}|" placeholder="Search a country or code" aria-label="Search a country" data-optional>
+        <div class="sf-phone-list" role="listbox"></div>
+    </div>
+    <script type="application/json" class="sf-phone-countries" th:utext="${countries}"></script>
+</div>
+<script src="/web/phone.js"></script>
+</th:block>
