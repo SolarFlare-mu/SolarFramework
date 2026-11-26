@@ -20,9 +20,8 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.function.Function;
 
-public abstract class JSONItem<T extends JSONItem<T>> implements Serializable {
-    private static final Logger log = LoggerFactory.getLogger(JSONItem.class);
-    public static final Gson SimpleGSON = new GsonBuilder()
+public interface JSONItem<T extends JSONItem<T>> extends Serializable {
+    Gson SimpleGSON = new GsonBuilder()
             .registerTypeAdapter(LocalDate.class, new LocalDateAdapter())
             .registerTypeAdapter(LocalTime.class, new LocalTimeAdapter())
             .registerTypeAdapter(LocalDateTime.class, new LocalDateTimeAdapter())
@@ -39,24 +38,6 @@ public abstract class JSONItem<T extends JSONItem<T>> implements Serializable {
             })
             .setPrettyPrinting()
             .create();
-
-    /** Shares text conversion while public adapters retain their concrete method signatures. */
-    private static class TemporalAdapter<T> implements JsonSerializer<T>, JsonDeserializer<T> {
-        private final Function<T, String> formatter;
-        private final Function<String, T> parser;
-
-        TemporalAdapter(Function<T, String> formatter, Function<String, T> parser) {
-            this.formatter = formatter;
-            this.parser = parser;
-        }
-        @Override public JsonElement serialize(T value, Type type, JsonSerializationContext context) {
-            return value == null ? JsonNull.INSTANCE : new JsonPrimitive(formatter.apply(value));
-        }
-        @Override public T deserialize(JsonElement json, Type type, JsonDeserializationContext context) throws JsonParseException {
-            return json == null || json.isJsonNull() ? null : parser.apply(json.getAsString());
-        }
-    }
-
 
     public static class LocalDateAdapter extends TemporalAdapter<LocalDate> {
         public LocalDateAdapter() { super(value -> value.format(DateTimeFormatter.ISO_LOCAL_DATE), text -> LocalDate.parse(text, DateTimeFormatter.ISO_LOCAL_DATE)); }
@@ -111,37 +92,47 @@ public abstract class JSONItem<T extends JSONItem<T>> implements Serializable {
     }
 
     /** Where this is kept, written relative to the installation's data folder — see {@link SolarHome}, which resolves it. */
-    public String file() {
+    default String file() {
         throw new UnsupportedOperationException(getClass().getSimpleName() + " does not override file()");
     }
 
-    public void beforeWrite() {}
-    public void afterWrite() {}
+    default void beforeWrite() {}
+    default void afterWrite() {}
 
-    public T Write() {
+    default T Write() {
         return Write(file());
     }
-    public T Write(String path) {
+    @SuppressWarnings("unchecked")
+    default T Write(String path) {
         Path target = SolarHome.pathTo(path);
         try {
             beforeWrite();
-            Path parent = target.getParent();
-            if (parent != null) Files.createDirectories(parent);
         } catch (Exception _) {}
-        // Written to a sibling temp file and moved into place so a kill mid-write can never leave a truncated, unparsable file at `target` - which is what used to make ReadOrCreate mistake real data for corruption and erase it.
-        Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
-        try (FileWriter writer = new FileWriter(tmp.toFile(), StandardCharsets.UTF_8)) {
-            SimpleGSON.toJson(this, writer);
-        } catch (Exception e) {
-            return null;
-        }
+        if (!WriteJSON(this, target)) return null;
         try {
-            try { Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
-            catch (IOException _e) { Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING); }
             afterWrite();
             return (T) this;
         } catch (Exception e) {
             return null;
+        }
+    }
+    public static boolean WriteJSON(Object item, Path target) {
+        // Written to a sibling temp file and moved into place so a kill mid-write can never leave a truncated, unparsable file at `target` - which is what used to make ReadOrCreate mistake real data for corruption and erase it.
+        Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
+        try {
+            if (target.getParent() != null) Files.createDirectories(target.getParent());
+        } catch (Exception _) {}
+        try (FileWriter writer = new FileWriter(tmp.toFile(), StandardCharsets.UTF_8)) {
+            SimpleGSON.toJson(item, writer);
+        } catch (Exception e) {
+            return false;
+        }
+        try {
+            try { Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
+            catch (IOException _e) { Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING); }
+            return true;
+        } catch (Exception e) {
+            return false;
         }
     }
 
@@ -161,6 +152,7 @@ public abstract class JSONItem<T extends JSONItem<T>> implements Serializable {
     }
 
     public static <A extends JSONItem<A>> A ReadOrCreate(String filePath, Class<A> clazz, A fallback) {
+        Logger log = LoggerFactory.getLogger(JSONItem.class);
         try {
             A read = ReadJSON(filePath, clazz);
             if (read != null) {

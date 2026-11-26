@@ -9,14 +9,16 @@ import jakarta.persistence.Transient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.*;
+import java.time.format.DateTimeParseException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class JSONItemTest {
 
-    static class Dummy extends JSONItem<Dummy> {
+    static class Dummy implements JSONItem<Dummy> {
         String name;
         LocalDate date;
         LocalTime time;
@@ -50,7 +52,7 @@ class JSONItemTest {
 
         Path file = tempDir.resolve("dummy.json");
         assertSame(original, original.Write(file.toString()));
-        assertFalse(java.nio.file.Files.exists(file.resolveSibling("dummy.json.tmp")));
+        assertFalse(Files.exists(file.resolveSibling("dummy.json.tmp")));
 
         Dummy read = JSONItem.ReadJSON(file.toString(), Dummy.class);
 
@@ -76,7 +78,7 @@ class JSONItemTest {
         assertNull(JSONItem.ReadJSON(tempDir.resolve("does-not-exist.json").toString(), Dummy.class));
     }
 
-    static class FixedPathDummy extends JSONItem<FixedPathDummy> {
+    static class FixedPathDummy implements JSONItem<FixedPathDummy> {
         static Path file;
         String name = "fixed";
         @Override public String file() { return file.toString(); }
@@ -103,7 +105,7 @@ class JSONItemTest {
         FixedPathDummy result = JSONItem.ReadOrCreate(FixedPathDummy.class, fallback);
         assertSame(fallback, result);
         assertEquals("fallback", JSONItem.ReadJSON(FixedPathDummy.class).name);
-        assertFalse(java.nio.file.Files.exists(tempDir.resolve("does-not-exist.json.corrupt")));
+        assertFalse(Files.exists(tempDir.resolve("does-not-exist.json.corrupt")));
     }
 
     @Test
@@ -136,7 +138,7 @@ class JSONItemTest {
         assertEquals(JsonNull.INSTANCE, serializer.serialize(null, type, null));
         assertNull(deserializer.deserialize(null, type, null));
         assertNull(deserializer.deserialize(JsonNull.INSTANCE, type, null));
-        assertThrows(java.time.format.DateTimeParseException.class, () -> deserializer.deserialize(new JsonPrimitive("not-a-date"), type, null));
+        assertThrows(DateTimeParseException.class, () -> deserializer.deserialize(new JsonPrimitive("not-a-date"), type, null));
     }
 
     @Test
@@ -151,13 +153,13 @@ class JSONItemTest {
     @Test
     void readOrCreateBacksUpAnUnparsableFileInsteadOfDestroyingIt() throws Exception {
         Path file = tempDir.resolve("corrupt.json");
-        java.nio.file.Files.writeString(file, "{ not valid json");
+        Files.writeString(file, "{ not valid json");
 
         Dummy fallback = new Dummy("fallback");
         Dummy result = JSONItem.ReadOrCreate(file.toString(), Dummy.class, fallback);
 
         assertSame(fallback, result);
-        assertEquals("{ not valid json", java.nio.file.Files.readString(file.resolveSibling("corrupt.json.corrupt")));
+        assertEquals("{ not valid json", Files.readString(file.resolveSibling("corrupt.json.corrupt")));
         assertEquals("fallback", JSONItem.ReadJSON(file.toString(), Dummy.class).name);
     }
 
