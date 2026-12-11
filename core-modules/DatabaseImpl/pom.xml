@@ -63,6 +63,12 @@
             <groupId>io.github.classgraph</groupId>
             <artifactId>classgraph</artifactId>
         </dependency>
+        <!-- the SSH tunnel to a database whose port is closed to the internet (a data source's "Connect through SSH") -->
+        <dependency>
+            <groupId>com.hierynomus</groupId>
+            <artifactId>sshj</artifactId>
+            <version>0.50.0</version>
+        </dependency>
 
         <dependency>
             <groupId>org.mariadb.jdbc</groupId>

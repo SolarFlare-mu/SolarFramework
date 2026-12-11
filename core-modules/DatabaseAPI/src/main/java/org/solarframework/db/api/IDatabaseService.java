@@ -33,6 +33,11 @@ public interface IDatabaseService {
     long getConnectionTimeout();
     long getKeepaliveTime();
     long getLeakDetectionThreshold();
+    String getSshHost(); // blank for a direct connection; otherwise the database is reached through an SSH tunnel to this server
+    int getSshPort();
+    String getSshUser();
+    String getSshKeyFile(); // the path of a private key on this machine, never its content
+    default boolean usesSsh() { return getSshHost() != null && !getSshHost().isBlank(); }
 
     void setName(String name);
     void setUsername(String username);
@@ -46,6 +51,10 @@ public interface IDatabaseService {
     void setConnectionTimeout(long connectionTimeout);
     void setKeepaliveTime(long keepaliveTime);
     void setLeakDetectionThreshold(long leakDetectionThreshold);
+    void setSshHost(String sshHost);
+    void setSshPort(int sshPort);
+    void setSshUser(String sshUser);
+    void setSshKeyFile(String sshKeyFile);
 
 
     void setEntities(Collection<IEntityInfo> entities);

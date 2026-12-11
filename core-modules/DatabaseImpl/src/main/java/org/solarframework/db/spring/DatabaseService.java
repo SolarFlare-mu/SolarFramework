@@ -121,6 +121,12 @@ public class DatabaseService implements IDatabaseService, JSONItem<DatabaseServi
     @Value("${spring.datasource.hikari.connection-timeout:#{null}}") private Long connectionTimeout;
     @Value("${spring.datasource.hikari.keepalive-time:#{null}}") private Long keepaliveTime;
     @Value("${spring.datasource.hikari.leak-detection-threshold:#{null}}") private Long leakDetectionThreshold;
+    private String sshHost; // the SSH server the database is reached through; blank for a direct connection
+    private Integer sshPort;
+    private String sshUser;
+    private String sshKeyFile;
+    @JsonIgnore
+    private transient SshTunnel tunnel;
 
     /** The caches are left for whichever manager takes this source to hand over - {@code DatabaseManager}'s constructor sets them on the default source, {@code makeNewSource} and {@code LoadFromFile} on every other. */
     public DatabaseService() {
@@ -191,6 +197,18 @@ public class DatabaseService implements IDatabaseService, JSONItem<DatabaseServi
     public long getLeakDetectionThreshold() {
         return leakDetectionThreshold != null ? leakDetectionThreshold : 0L;
     }
+    public String getSshHost() {
+        return sshHost;
+    }
+    public int getSshPort() {
+        return sshPort != null ? sshPort : 22;
+    }
+    public String getSshUser() {
+        return sshUser;
+    }
+    public String getSshKeyFile() {
+        return sshKeyFile;
+    }
     public boolean isDefault() {
         return Objects.equals(getConnectionString(), defaultConnectionString);
     }
@@ -231,6 +249,18 @@ public class DatabaseService implements IDatabaseService, JSONItem<DatabaseServi
     }
     public void setLeakDetectionThreshold(long leakDetectionThreshold) {
         this.leakDetectionThreshold = leakDetectionThreshold;
+    }
+    public void setSshHost(String sshHost) {
+        this.sshHost = sshHost;
+    }
+    public void setSshPort(int sshPort) {
+        this.sshPort = sshPort;
+    }
+    public void setSshUser(String sshUser) {
+        this.sshUser = sshUser;
+    }
+    public void setSshKeyFile(String sshKeyFile) {
+        this.sshKeyFile = sshKeyFile;
     }
 
     public void setEntities(Collection<IEntityInfo> entities) {
@@ -364,10 +394,28 @@ public class DatabaseService implements IDatabaseService, JSONItem<DatabaseServi
     }
     /** A relative SQLite file opens under the data folder; otherwise moving that folder left the database behind and quietly made an empty one. */
     public String connectionStringToOpen() {
-        if (getDatabaseType() != DatabaseType.SQLITE) return getConnectionString();
+        if (getDatabaseType() != DatabaseType.SQLITE) return usesSsh() ? tunnel().through(getConnectionString()) : getConnectionString(); // through the tunnel, the address is this machine's end of it
         String file = getConnectionString().substring(DatabaseType.SQLITE.getJdbcPrefix().length());
         if (file.isBlank() || file.startsWith(":") || file.startsWith("file:")) return getConnectionString(); // :memory: and the URI form name no file on disk
         return DatabaseType.SQLITE.getJdbcPrefix() + SolarHome.pathTo(file);
+    }
+
+    private synchronized SshTunnel tunnel() {
+        if (tunnel == null) tunnel = new SshTunnel(getSshHost(), getSshPort(), getSshUser(), getSshKeyFile());
+        return tunnel;
+    }
+    /** The driver's own data source, which opens the tunnel again first when its connection dropped: the pool keeps one address for good. */
+    private DataSource driverDataSource() {
+        return new SimpleDriverDataSource(installedDriver(), connectionStringToOpen(), getUsername(), getPassword()) {
+            @Override public Connection getConnection() throws SQLException {
+                if (usesSsh()) tunnel().ensureOpen();
+                return super.getConnection();
+            }
+            @Override public Connection getConnection(String user, String pass) throws SQLException {
+                if (usesSsh()) tunnel().ensureOpen();
+                return super.getConnection(user, pass);
+            }
+        };
     }
 
     /** The pool is handed the driver itself: a name would be resolved through this classloader, the parent of every plugin's, so a driver shipped in a module is invisible to it - as it is to DriverManager. Falls back to the global manager because a source built by hand and never registered (a fresh connection reopened after a restart) has no manager of its own. */
@@ -384,7 +432,7 @@ public class DatabaseService implements IDatabaseService, JSONItem<DatabaseServi
         config.setJdbcUrl(connectionStringToOpen());
         config.setUsername(getUsername());
         config.setPassword(getPassword());
-        config.setDataSource(new SimpleDriverDataSource(installedDriver(), connectionStringToOpen(), getUsername(), getPassword()));
+        config.setDataSource(driverDataSource());
 
         config.setMaximumPoolSize(getMaxPoolSize());
         config.setMinimumIdle(getMinimumIdle());
@@ -403,6 +451,8 @@ public class DatabaseService implements IDatabaseService, JSONItem<DatabaseServi
         metadata = null;
         try { dataSource.unwrap(HikariDataSource.class).close(); } catch (Exception ignored) { }
         dataSource = null;
+        if (tunnel != null) tunnel.close();
+        tunnel = null;
         jdbcTemplate = null;
         transactionTemplate = null;
         jpaBeans = null; // built around the dataSource just closed above - stale until something re-registers it
