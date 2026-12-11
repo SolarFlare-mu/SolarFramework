@@ -7,7 +7,6 @@ import org.solarframework.ai.enums.Role;
 import org.solarframework.db.spring.DatabaseObject;
 
 import java.lang.reflect.Type;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,7 +39,6 @@ public class ChatMessage extends DatabaseObject.ID_RECORD_OBJ<String, ChatMessag
     // name, so "toolCallsJson" was silently never written while the transient list below - which did match
     // "ToolCalls" - was handed to the query instead and failed as an unmappable parameter.
     @Lob @Column(name = "ToolCalls", comment = "JSON tool calls and their results associated with this message.") private String toolCalls;
-    @Column(name = "CreatedAt", comment = "Time the message was created.") private Instant createdAt = Instant.now();
 
     @Transient private List<ToolCall> parsedToolCalls;
 
@@ -67,7 +65,6 @@ public class ChatMessage extends DatabaseObject.ID_RECORD_OBJ<String, ChatMessag
     public String getText() { return content; }
     public void setText(String text) { this.content = text; }
     public String getToolName() { return toolName; }
-    public Instant getCreatedAt() { return createdAt; }
     public Integer getPosition() { return position; }
     public String getConversationId() { return conversationId; }
 

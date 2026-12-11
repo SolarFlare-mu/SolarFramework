@@ -54,8 +54,6 @@ public class Conversation extends DatabaseObject.ID_RECORD_OBJ<String, Conversat
     @Lob @Column(name = "Summary", comment = "Condensed context retained from earlier messages.") private String summary;
     @Column(name = "PromptTokens", comment = "Total prompt tokens recorded for the conversation.") private Long promptTokens = 0L;
     @Column(name = "CompletionTokens", comment = "Total completion tokens recorded for the conversation.") private Long completionTokens = 0L;
-    @Column(name = "CreatedAt", comment = "Time the record was created.") private Instant createdAt = Instant.now();
-    @Column(name = "UpdatedAt", comment = "Time the record was last updated.") private Instant updatedAt = Instant.now();
     @Column(name = "ExpiresAt", comment = "Time after which the conversation may be removed.") private Instant expiresAt;
 
     @Transient
@@ -117,8 +115,6 @@ public class Conversation extends DatabaseObject.ID_RECORD_OBJ<String, Conversat
     public Chatbot getBot() { return bot; }
     public String getBotId() { return botId; }
     public String getModel() { return model; }
-    public Instant getCreatedAt() { return createdAt; }
-    public Instant getUpdatedAt() { return updatedAt; }
     public Instant getExpiresAt() { return expiresAt; }
     public boolean isExpired() { return expiresAt != null && expiresAt.isBefore(Instant.now()); }
 
@@ -285,7 +281,7 @@ public class Conversation extends DatabaseObject.ID_RECORD_OBJ<String, Conversat
     public void save() {
         // the model the turn actually ran on, which is the bot's own when it overrides the service's
         if (bot != null) { model = bot.getModelInUse(); botId = bot.getName(); }
-        updatedAt = Instant.now();
+        setUpdatedAt(Instant.now()); // CreatedAt and UpdatedAt come from RECORD_OBJ, which maps them already
         rollExpiry();
         Upsert();
 
