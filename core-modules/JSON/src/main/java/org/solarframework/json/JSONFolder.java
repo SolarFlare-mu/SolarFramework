@@ -98,6 +98,7 @@ public class JSONFolder<T extends JSONItem<T>> {
     /** Why an item cannot take this name, or null. Its file is named after it, so a name with no letter or digit, or one sharing another item's file, would lose an item; {@code oldName} is its own current name. */
     public String problemNaming(String name, String oldName) {
         if (name == null || slug(name).isBlank()) return "Give it a name with at least one letter or digit.";
+        if (name.chars().anyMatch(Character::isISOControl)) return "A name cannot hold a line break or tab. Type it on one line."; // it is also a file name
         Path taken = fileOf(name);
         return taken == null || taken.equals(fileOf(oldName)) ? null : "The name " + name + " is taken: names that differ only by capitals or punctuation count as the same.";
     }

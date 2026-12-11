@@ -80,6 +80,8 @@ class JSONFolderTest {
         assertNotNull(notes.problemNaming("leave-sheet", "Top"), "and a rename may not take it either");
         assertNull(notes.problemNaming("LEAVE sheet", "Leave sheet"), "its own file is no clash");
         assertNull(notes.problemNaming("Fresh", null));
+        assertNotNull(notes.problemNaming("Fresh\nline", null), "a line break would sit inside a file name");
+        assertNotNull(notes.problemNaming("Fresh\ttab", null));
     }
     @Test void aFileDeeperThanOneFolderIsNotPartOfTheList() throws IOException {
         Files.writeString(Files.createDirectory(root.resolve("HR/Old")).resolve("deep.json"), "{\"name\":\"deep\"}");
