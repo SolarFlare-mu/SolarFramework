@@ -80,6 +80,11 @@ public interface IDatabaseManager {
     void resetCacheFor(DatabaseObject<?> dbobject);
 
     void resetCacheForClass(Class<?> dbClazz, boolean items, boolean lists);
+    /** After a raw write to one table: drops the cached reads that name that table, and any that no table can be attributed to. A manager that cannot tell drops everything. */
+    default void resetCacheForTable(String table) {
+        resetCache("DBObject");
+        resetCache("DBRow");
+    }
 
     DatabaseStats getAllDatabaseStats();
 

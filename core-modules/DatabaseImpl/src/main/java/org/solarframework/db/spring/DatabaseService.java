@@ -72,7 +72,6 @@ import static org.solarframework.db.spring.DatabaseObject.getTableName;
 import static org.solarframework.db.spring.DatabaseRegistry.SolarDBManager;
 import static org.solarframework.db.spring.hibernate.QueryTranslation.QueryCurrentDatabase;
 import static org.solarframework.db.spring.hibernate.QueryTranslation.QueryDatabaseStats;
-import static org.solarframework.db.spring.transaction.DatabaseUtils.inTransaction;
 import static org.solarframework.db.spring.transaction.DatabaseUtils.withEm;
 
 /**
@@ -85,6 +84,9 @@ import static org.solarframework.db.spring.transaction.DatabaseUtils.withEm;
 @SuppressWarnings("all")
 public class DatabaseService implements IDatabaseService, JSONItem<DatabaseService> {
     private static Logger log = LoggerFactory.getLogger(DatabaseService.class);
+    static { // Hikari tests a connection that sat idle more than half a second before lending it: one more round trip on every borrow, 190 ms to a remote database. The keep-alive each source sets already pings the idle ones, so 30 seconds is the window in which one is trusted unseen. Read when Hikari first loads, so it is set here, and an operator's own value wins.
+        System.getProperties().putIfAbsent("com.zaxxer.hikari.aliveBypassWindowMs", "30000");
+    }
 
     @JsonIgnore
     private transient CacheManager dbCacheManager;
@@ -351,6 +353,7 @@ public class DatabaseService implements IDatabaseService, JSONItem<DatabaseServi
                     .applySetting("hibernate.connection.datasource", source)
                     .applySetting("hibernate.dialect", getDatabaseType().getDialectClass())
                     .applySetting("hibernate.enable_lazy_load_no_trans", "true")
+                    .applySetting("hibernate.allow_update_outside_transaction", "true") // one raw statement is atomic on its own, so it needs no transaction round trips
                     .applySetting("hibernate.hbm2ddl.auto", "update")   // additive DDL at build time
                     .build();
 
@@ -784,9 +787,9 @@ public class DatabaseService implements IDatabaseService, JSONItem<DatabaseServi
 
     // ====== JPA INTERNALS ======
 
-    /** Executes a native DML statement inside an explicit transaction on this service's data source. */
+    /** Executes one native DML statement on this service's data source; it commits itself, with no autocommit switch or commit round trips around it. */
     private int executeNativeUpdate(String sql, Object... args) {
-        return inTransaction(this, em -> {
+        return withEm(this, em -> {
             DatabaseUtils.SQLCleaner C = new DatabaseUtils.SQLCleaner(sql, args);
             return bindParams(em.createNativeQuery(toOrdinalParams(C.newSQL)), C.newParams).executeUpdate();
         });

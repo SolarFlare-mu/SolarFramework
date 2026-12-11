@@ -40,6 +40,9 @@ import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.solarframework.core.util.ClassUtils.*;
@@ -362,6 +365,51 @@ public class DatabaseManager implements IDatabaseManager {
     public void resetCacheForClass(Class<?> dbClazz, boolean items, boolean lists) {
         if (!items && !lists) return;
         resetCache("DBRow"); // every Row entry is ownerless, so "drop the ones a write affects" is the whole cache - clear it outright rather than walk it
+        dropCachedObjectsOf(dbClazz, items, lists);
+    }
+
+    /** Functions the databases ship with, which read nothing but their arguments: a query calling any other function (a stored one) may read tables its text never names. */
+    private static final Set<String> BUILT_IN_FUNCTIONS = Set.of("COUNT", "SUM", "MIN", "MAX", "AVG", "COALESCE", "IFNULL", "NULLIF", "GREATEST", "LEAST", "NOW", "CURRENT_TIMESTAMP", "CURDATE", "DATE", "DATE_ADD", "DATE_SUB", "DATEDIFF", "TIMESTAMPDIFF", "SUBSTRING", "SUBSTR", "TRIM", "LOWER", "UPPER", "CONCAT", "LENGTH", "ROUND", "CAST", "IF", "VALUES", "IN", "AND", "OR", "NOT", "ON", "AS", "EXISTS", "WHERE", "FROM", "JOIN", "SELECT", "SET", "INTO", "LIMIT", "OVER", "FOR");
+    private static final Pattern CALL = Pattern.compile("([A-Za-z_][A-Za-z0-9_]*)\\s*\\(");
+
+    /**
+     * After a raw write to one table. A cached Row read is dropped when its SQL names that table, or when it calls a
+     * function that is not one of the databases' own (it may read the table without naming it); every other Row read
+     * stays, so a page that redraws after a save starts warm. That is the whole point: a read that misses the cache
+     * costs two round trips to the database, which is 400 ms to a remote one, and after any write the page used to
+     * make all of them. A read through a view that sits over the table is the one case the text cannot show; it lives
+     * at most five minutes, the time a Row entry is held.
+     */
+    @Override
+    public void resetCacheForTable(String table) {
+        String name = table == null ? "" : table.trim().replace("`", "").toLowerCase();
+        if (name.isEmpty()) {
+            resetCache("DBObject");
+            resetCache("DBRow");
+            return;
+        }
+        Pattern names = Pattern.compile("(?<![A-Za-z0-9_])`?" + Pattern.quote(name) + "`?(?![A-Za-z0-9_])", Pattern.CASE_INSENSITIVE);
+        dropCachedRowsWhere(sql -> names.matcher(sql).find() || callsAStoredFunction(sql));
+        Class<?> entity = getSources().stream().flatMap(ds -> ds.getEntitiesClasses().stream()).filter(c -> name.equalsIgnoreCase(DatabaseObject.getTableName(c))).findFirst().orElse(null);
+        if (entity == null) resetCache("DBObject"); // a table no entity names: nothing says what its cached objects hold
+        else dropCachedObjectsOf(entity, true, true);
+    }
+    private static boolean callsAStoredFunction(String sql) {
+        Matcher call = CALL.matcher(sql);
+        while (call.find()) if (!BUILT_IN_FUNCTIONS.contains(call.group(1).toUpperCase())) return true;
+        return false;
+    }
+    private void dropCachedRowsWhere(Predicate<String> goes) {
+        Cache cache = dbCacheManager.getCache("DBRow");
+        if (cache == null) return;
+        com.github.benmanes.caffeine.cache.Cache<Object, Object> nativeCache = (com.github.benmanes.caffeine.cache.Cache<Object, Object>) cache.getNativeCache();
+        nativeCache.asMap().keySet().removeIf(key -> {
+            String[] parts = key.toString().split("\\|", 6); // <connection>|<owner>|<shape>|<type>|<sql>|<args>
+            return parts.length < 6 || goes.test(parts[4]); // not a key this class wrote: drop it rather than keep something unattributable
+        });
+    }
+
+    private void dropCachedObjectsOf(Class<?> dbClazz, boolean items, boolean lists) {
         Cache cache = dbCacheManager.getCache("DBObject");
         if (cache == null) return;
         Set<String> affected = AffectedBy.computeIfAbsent(dbClazz, c -> {
