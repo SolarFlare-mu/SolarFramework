@@ -24,6 +24,12 @@ class SafeFolderTest {
         assertTrue(Files.isDirectory(home));
     }
 
+    @Test
+    void aNameTheFileSystemCannotHoldIsRefusedInPlainWords(@TempDir Path dir) {
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> new SafeFolder(dir).readText("a\u0000b"));
+        assertFalse(refused.getMessage().contains("index"));
+    }
+
     /** A leading slash is the folder's own top, not the disk's, and a file is written with the folders above it. */
     @Test
     void filesAreWrittenReadListedAndDeletedInside(@TempDir Path dir) throws Exception {

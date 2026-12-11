@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
@@ -28,9 +29,13 @@ public record SafeFolder(Path root) {
 
     /** The folder itself for an empty path. Leading slashes are dropped, so "/x" is x inside the folder and not the disk's root. */
     public Path at(String path) {
-        Path target = root.resolve(path == null ? "" : path.replace('\\', '/').replaceAll("^/+", "")).normalize();
-        if (!target.startsWith(root)) throw new IllegalArgumentException("That path is outside the folder.");
-        return target;
+        try {
+            Path target = root.resolve(path == null ? "" : path.replace('\\', '/').replaceAll("^/+", "")).normalize();
+            if (!target.startsWith(root)) throw new IllegalArgumentException("That path is outside the folder.");
+            return target;
+        } catch (InvalidPathException e) { // the JDK's own sentence names an index and a character code
+            throw new IllegalArgumentException("A file name holds a character that a file name cannot have. Rename it and try again.");
+        }
     }
     private Path inside(String path) {
         Path target = at(path);
