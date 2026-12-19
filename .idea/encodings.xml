@@ -22,9 +22,13 @@
     <file url="file://$PROJECT_DIR$/core-modules/Excel/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/core-modules/Excels/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/core-modules/JSON/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-modules/KafkaAPI/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-modules/KafkaImpl/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/core-modules/Language/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/core-modules/MailerAPI/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/core-modules/MailerImpl/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-modules/PaymentAPI/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-modules/PaymentImpl/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/core-modules/Plugin/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/core-modules/SearchAPI/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/core-modules/SearchImpl/src/main/java" charset="UTF-8" />

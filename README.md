@@ -13,6 +13,7 @@ Each module documents itself in its own README. `*API` modules hold the interfac
 | Database | [DatabaseAPI](core-modules/DatabaseAPI/README.md) · [DatabaseImpl](core-modules/DatabaseImpl/README.md) |
 | AI | [AIAPI](core-modules/AIAPI/README.md) · [AIImpl](core-modules/AIImpl/README.md) — tutorial in [docs/AI.md](docs/AI.md) |
 | Mail | [MailerAPI](core-modules/MailerAPI/README.md) · [MailerImpl](core-modules/MailerImpl/README.md) |
+| Payments | [PaymentAPI](core-modules/PaymentAPI/README.md) · [PaymentImpl](core-modules/PaymentImpl/README.md) |
 | Messaging | [KafkaAPI](core-modules/KafkaAPI/README.md) · [KafkaImpl](core-modules/KafkaImpl/README.md) |
 | Backup | [BackupAPI](core-modules/BackupAPI/README.md) · [BackupImpl](core-modules/BackupImpl/README.md) |
 | Search | [SearchAPI](core-modules/SearchAPI/README.md) · [SearchImpl](core-modules/SearchImpl/README.md) |

@@ -53,6 +53,8 @@
         <module>core-modules/SearchImpl</module>
         <module>core-modules/MailerAPI</module>
         <module>core-modules/MailerImpl</module>
+        <module>core-modules/PaymentAPI</module>
+        <module>core-modules/PaymentImpl</module>
         <module>core-modules/KafkaAPI</module>
         <module>core-modules/KafkaImpl</module>
         <module>core-modules/BackupAPI</module>
@@ -161,6 +163,16 @@
             <dependency>
                 <groupId>org.solarframework.mu</groupId>
                 <artifactId>mailer-impl</artifactId>
+                <version>1.0</version>
+            </dependency>
+            <dependency>
+                <groupId>org.solarframework.mu</groupId>
+                <artifactId>payment-api</artifactId>
+                <version>1.0</version>
+            </dependency>
+            <dependency>
+                <groupId>org.solarframework.mu</groupId>
+                <artifactId>payment-impl</artifactId>
                 <version>1.0</version>
             </dependency>
             <dependency>

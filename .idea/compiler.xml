@@ -15,16 +15,20 @@
         <module name="JSON" />
         <module name="TournamentAPI" />
         <module name="CSharpRunner" />
+        <module name="payment-api" />
         <module name="node-runner" />
         <module name="RunnerAPI" />
         <module name="Excel" />
         <module name="MailerAPI" />
         <module name="JavaRunner" />
         <module name="Language" />
+        <module name="kafka-api" />
         <module name="Discord" />
         <module name="SearchAPI" />
+        <module name="payment-impl" />
         <module name="PythonRunner" />
         <module name="BackupAPI" />
+        <module name="kafka-impl" />
         <module name="AIAPI" />
         <module name="WebUtils" />
         <module name="NettyProxyServerImpl" />
@@ -103,7 +107,11 @@
       <module name="WebUtils" options="-parameters" />
       <module name="ZIP" options="-parameters" />
       <module name="core" options="-parameters" />
+      <module name="kafka-api" options="-parameters" />
+      <module name="kafka-impl" options="-parameters" />
       <module name="node-runner" options="-parameters" />
+      <module name="payment-api" options="-parameters" />
+      <module name="payment-impl" options="-parameters" />
       <module name="web-modules" options="-parameters" />
     </option>
   </component>
